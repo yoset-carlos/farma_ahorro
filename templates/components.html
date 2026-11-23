@@ -1,0 +1,20 @@
+{% macro icon(name, class_name='') -%}
+<svg class="icon {{ class_name }}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{% if name == 'search' %}<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>
+{% elif name == 'arrow' %}<path d="M5 12h14m-5-5 5 5-5 5"/>
+{% elif name == 'shield' %}<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/>
+{% elif name == 'menu' %}<path d="M4 6h16M4 12h16M4 18h16"/>
+{% elif name == 'close' %}<path d="m6 6 12 12M18 6 6 18"/>
+{% elif name == 'pill' %}<path d="m9 15 6-6M5 19a5.6 5.6 0 0 1 0-8l6-6a5.6 5.6 0 0 1 8 8l-6 6a5.6 5.6 0 0 1-8 0Z"/>
+{% elif name == 'heart' %}<path d="M20 5c-3-3-6-1-8 1-2-2-5-4-8-1-4 4 1 10 8 15 7-5 12-11 8-15Z"/><path d="M5 12h4l2-4 2 7 2-3h4"/>
+{% elif name == 'chart' %}<path d="M4 3v17h17M8 15v-4m5 4V6m5 9V9"/>
+{% elif name == 'compare' %}<path d="M4 7h15l-4-4m5 14H5l4 4M19 7l-4 4M5 17l4-4"/>
+{% elif name == 'download' %}<path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/>
+{% elif name == 'grid' %}<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+{% elif name == 'list' %}<path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/>
+{% elif name == 'link' %}<path d="M14 3h7v7m0-7L10 14M10 4H4v16h16v-6"/>
+{% elif name == 'refresh' %}<path d="M20 10a8 8 0 1 0-1 8M20 4v6h-6"/>
+{% elif name == 'check' %}<path d="m5 12 4 4L19 6"/>
+{% else %}<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>{% endif %}
+</svg>
+{%- endmacro %}

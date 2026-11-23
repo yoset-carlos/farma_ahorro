@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Panel de Control — Administrador{% endblock %}
+
+{% block content %}
+<div class="flex-row justify-between items-center u-mb-2rem">
+    <div>
+        <h1 class="u-text-1-85rem font-semibold u-color-var---text-main">Panel de Control Administrativo</h1>
+        <p class="text-muted u-text-0-95rem">Bienvenido, {{ session.get('admin_user') }}. Supervisión de extracciones, fuentes y calidad de datos.</p>
+    </div>
+    <div class="flex-row u-gap-0-75rem">
+        <a href="{{ url_for('exportar_csv') }}" class="btn btn-secondary">
+            {{ icon('download') }} Exportar CSV (Pandas)
+        </a>
+        <form method="POST" action="{{ url_for('admin_actualizar_precios') }}" onsubmit="return confirm('¿Iniciar extracción en vivo con Requests + BeautifulSoup?');">
+            <button type="submit" class="btn btn-primary">
+                {{ icon('refresh') }} Actualizar Precios Ahora
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Métricas de Administración -->
+<div class="grid-4 u-mb-2-5rem">
+    <div class="card stat-card">
+        <div class="label">Total Observaciones</div>
+        <div class="value">{{ total_obs }}</div>
+        <div class="u-text-875rem text-muted">En base SQLite</div>
+    </div>
+    <div class="card stat-card">
+        <div class="label">Fuentes Habilitadas</div>
+        <div class="value u-color-var---secondary">{{ fuentes_activas }}</div>
+        <div class="u-text-875rem text-muted">Inkafarma, Mifarma</div>
+    </div>
+    <div class="card stat-card">
+        <div class="label">Ejecuciones Totales</div>
+        <div class="value">{{ total_ejecuciones }}</div>
+        <div class="u-text-875rem text-muted">Trazabilidad completa</div>
+    </div>
+    <div class="card stat-card">
+        <div class="label">Anomalías Pendientes</div>
+        <div class="value {% if total_anomalias > 0 %}text-danger{% else %}text-primary{% endif %}">{{ total_anomalias }}</div>
+        <div class="u-text-875rem text-muted">
+            <a href="{{ url_for('admin_anomalias') }}" class="font-semibold">Revisar &rarr;</a>
+        </div>
+    </div>
+</div>
+
+<!-- Fuentes y Estado Técnico -->
+<section class="u-mb-2-5rem">
+    <h2 class="u-text-1-3rem font-semibold u-color-var---text-main u-mb-0-75rem">Estado de Fuentes de Extracción</h2>
+    <div class="table-container" tabindex="0" role="region" aria-label="Tabla de datos, desplazable horizontalmente">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Nombre de Fuente</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Estado de Conexión</th>
+                    <th scope="col">Última Ejecución</th>
+                    <th scope="col">Estado de Habilitación</th>
+                    <th scope="col">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in fuentes %}
+                    <tr>
+                        <td><strong>{{ f.nombre }}</strong></td>
+                        <td>{{ f.tipo }}</td>
+                        <td>
+                            <span class="badge {% if 'Verificada' in f.ultimo_estado or 'Activa' in f.ultimo_estado %}badge-inka{% else %}badge-generic{% endif %}">
+                                {{ f.ultimo_estado }}
+                            </span>
+                        </td>
+                        <td class="u-text-875rem text-muted">{{ f.ultima_extraccion|default('Sin registro', true) }}</td>
+                        <td>
+                            {% if f.habilitada %}
+                                <span class="text-primary font-semibold">{{ icon('check') }} Habilitada</span>
+                            {% else %}
+                                <span class="text-muted font-semibold">{{ icon('info') }} Inactiva</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin_toggle_fuente', fuente_id=f.id) }}">
+                                <button type="submit" class="btn btn-secondary btn-sm">
+                                    {% if f.habilitada %}Deshabilitar{% else %}Habilitar{% endif %}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Historial de Ejecuciones -->
+<section class="u-mb-2-5rem">
+    <h2 class="u-text-1-3rem font-semibold u-color-var---text-main u-mb-0-75rem">Registro de Ejecuciones y Trazabilidad (D8)</h2>
+    <div class="table-container" tabindex="0" role="region" aria-label="Tabla de datos, desplazable horizontalmente">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Fecha Inicio</th>
+                    <th scope="col">Fecha Fin</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Extraídos</th>
+                    <th scope="col">Válidos</th>
+                    <th scope="col">Rechazados</th>
+                    <th scope="col">Sospechosos</th>
+                    <th scope="col">Detalle</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ej in ejecuciones %}
+                    <tr>
+                        <td>#{{ ej.id }}</td>
+                        <td class="u-text-875rem">{{ ej.inicio }}</td>
+                        <td class="u-text-875rem">{{ ej.fin|default('-', true) }}</td>
+                        <td>
+                            <span class="badge {% if ej.estado == 'Completado' %}badge-inka{% elif ej.estado == 'Parcial' %}badge-min{% else %}badge-generic{% endif %}">
+                                {{ ej.estado }}
+                            </span>
+                        </td>
+                        <td>{{ ej.total_extraidos }}</td>
+                        <td><strong class="text-primary">{{ ej.total_validos }}</strong></td>
+                        <td><strong class="text-danger">{{ ej.total_rechazados }}</strong></td>
+                        <td>{{ ej.total_sospechosos }}</td>
+                        <td class="u-text-875rem text-muted">{{ ej.observaciones_detalle }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Registro de Errores de Extracción -->
+{% if errores %}
+<section class="u-mb-2-5rem">
+    <h2 class="u-text-1-3rem font-semibold u-color-b91c1c u-mb-0-75rem">Últimos Errores Técnicos Detectados</h2>
+    <div class="table-container u-border-left-4px-solid-var---danger" tabindex="0" role="region" aria-label="Tabla de datos, desplazable horizontalmente">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Fuente</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Detalle</th>
+                    <th scope="col">URL</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for err in errores %}
+                    <tr>
+                        <td class="u-text-875rem">{{ err.fecha }}</td>
+                        <td><strong>{{ err.fuente_nombre|default('Desconocida', true) }}</strong></td>
+                        <td><span class="badge u-background-fee2e2 u-color-991b1b">{{ err.tipo_error }}</span></td>
+                        <td class="u-text-875rem text-muted">{{ err.detalle }}</td>
+                        <td><a href="{{ err.url }}" target="_blank" class="u-text-875rem">Ver enlace</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+
+<!-- Cambio de Contraseña (D35) -->
+<section class="card u-max-w-500px">
+    <h3 class="u-text-1-1rem font-semibold u-mb-0-75rem">Seguridad: Cambiar Contraseña</h3>
+    <form method="POST" action="{{ url_for('admin_cambiar_password') }}">
+        <div class="u-mb-1rem">
+            <label for="field-nueva_password" class="block u-text-875rem font-semibold text-muted u-mb-0-35rem">Nueva Contraseña</label>
+            <input type="password" autocomplete="new-password" name="nueva_password" required class="u-width-100 u-p-0-5rem-0-75rem u-border-1px-solid-var---border u-radius-6px u-text-0-9rem" id="field-nueva_password">
+        </div>
+        <button type="submit" class="btn btn-secondary btn-sm">Actualizar Contraseña</button>
+    </form>
+</section>
+{% endblock %}

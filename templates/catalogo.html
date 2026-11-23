@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Catálogo de Medicamentos{% endblock %}
+
+{% block content %}
+<div class="flex-row justify-between items-baseline u-mb-1rem">
+    <div>
+        <h1 class="u-text-1-85rem font-semibold u-color-var---text-main">Catálogo de Medicamentos</h1>
+        <p class="text-muted u-text-0-95rem">Explora los medicamentos registrados y consulta los precios reales en las farmacias monitoreadas.</p>
+    </div>
+    <!-- Alternador de vista Tarjetas / Tabla (D15) -->
+    <div class="flex-row u-gap-0-5rem">
+        <button type="button" aria-pressed="true" aria-controls="view-cards" id="btn-view-cards" class="btn btn-secondary btn-sm">{{ icon('grid') }} Tarjetas</button>
+        <button type="button" aria-pressed="false" aria-controls="view-table" id="btn-view-table" class="btn btn-secondary btn-sm">{{ icon('list') }} Tabla</button>
+    </div>
+</div>
+
+<!-- Barra de Filtros (D16) -->
+<form method="GET" action="{{ url_for('catalogo') }}" class="filters-bar">
+    <div class="filter-group u-flex-2 u-min-w-220px">
+        <label for="field-q">Búsqueda libre</label>
+        <input type="text" name="q" value="{{ request.args.get('q', '') }}" placeholder="Nombre, principio activo..." id="field-q">
+    </div>
+    <div class="filter-group">
+        <label for="field-categoria">Categoría</label>
+        <select name="categoria" id="field-categoria">
+            <option value="">Todas las categorías</option>
+            {% for cat in categorias %}
+                <option value="{{ cat }}" {% if request.args.get('categoria') == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="filter-group">
+        <label for="field-cadena">Cadena Farmacia</label>
+        <select name="cadena" id="field-cadena">
+            <option value="">Todas las farmacias</option>
+            <option value="Inkafarma" {% if request.args.get('cadena') == 'Inkafarma' %}selected{% endif %}>Inkafarma</option>
+            <option value="Mifarma" {% if request.args.get('cadena') == 'Mifarma' %}selected{% endif %}>Mifarma</option>
+        </select>
+    </div>
+    <div class="filter-group">
+        <label for="field-orden">Ordenamiento</label>
+        <select name="orden" id="field-orden">
+            <option value="nombre_asc" {% if request.args.get('orden') == 'nombre_asc' %}selected{% endif %}>Nombre (A-Z)</option>
+            <option value="precio_asc" {% if request.args.get('orden') == 'precio_asc' %}selected{% endif %}>Menor Precio</option>
+            <option value="precio_desc" {% if request.args.get('orden') == 'precio_desc' %}selected{% endif %}>Mayor Precio</option>
+        </select>
+    </div>
+    <div class="flex-row u-gap-0-5rem items-end">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <button type="button" id="btn-reset-filters" class="btn btn-secondary" title="Limpiar filtros">{{ icon('refresh') }} Limpiar</button>
+    </div>
+</form>
+
+<div class="u-mb-1rem u-text-0-9rem text-muted">
+    Mostrando <strong>{{ medicamentos|length }}</strong> medicamento(s) en el catálogo.
+</div>
+
+<!-- VISTA 1: TARJETAS (Default) -->
+<div id="view-cards" class="grid-3 grid">
+    {% for med in medicamentos %}
+        <div class="card product-card"><div class="product-symbol">{{ icon("pill") }}<span>MEDICAMENTO / {{ "%02d"|format(loop.index) }}</span></div>
+            <div>
+                <span class="cat-badge">{{ med.categoria }}</span>
+                <h3>{{ med.nombre }}</h3>
+                <div class="active-substance">
+                    <strong>P. Activo:</strong> {{ med.principio_activo }} ({{ med.concentracion }})
+                </div>
+                <div class="u-text-875rem text-muted u-mb-0-5rem">
+                    <span>Marca: <strong>{{ med.marca }}</strong></span> | 
+                    <span>Presentación: {{ med.cantidad }}</span>
+                </div>
+            </div>
+
+            <div>
+                <div class="price-row">
+                    <div>
+                        <span class="u-text-875rem text-muted block">Precio Vigente:</span>
+                        {% if med.precio_min %}
+                            <span class="price-tag">S/ {{ "%.2f"|format(med.precio_min) }}</span>
+                            {% if med.precio_max and med.precio_max != med.precio_min %}
+                                <span class="u-text-875rem text-muted"> a S/ {{ "%.2f"|format(med.precio_max) }}</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="u-text-0-9rem text-muted u-font-style-italic">Sin precio registrado</span>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {% if med.num_ofertas > 1 %}
+                            <span class="badge badge-inka">{{ med.num_ofertas }} ofertas</span>
+                        {% elif med.num_ofertas == 1 %}
+                            <span class="badge badge-generic">1 oferta</span>
+                        {% else %}
+                            <span class="badge u-background-fee2e2 u-color-b91c1c">0 ofertas</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="flex-row u-gap-0-5rem u-mt-1rem">
+                    <a href="{{ url_for('ficha', medicamento_id=med.id) }}" class="btn btn-secondary btn-sm u-flex-1">Ver Ficha</a>
+                    <a href="{{ url_for('comparador', q=med.nombre) }}" class="btn btn-primary btn-sm u-flex-1">Comparar</a>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="card u-grid-column-1--1 text-center u-p-3rem">
+            <p class="u-text-1-1rem text-muted">No se encontraron medicamentos con los filtros seleccionados.</p>
+            <a href="{{ url_for('catalogo') }}" class="btn btn-primary u-mt-1rem">Restablecer filtros</a>
+        </div>
+    {% endfor %}
+</div>
+
+<!-- VISTA 2: TABLA (Alternativa) -->
+<div id="view-table" class="table-container" hidden tabindex="0" role="region" aria-label="Tabla de datos, desplazable horizontalmente">
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Medicamento</th>
+                <th scope="col">Principio Activo</th>
+                <th scope="col">Concentración / Forma</th>
+                <th scope="col">Categoría</th>
+                <th scope="col">Precio Mínimo</th>
+                <th scope="col">Ofertas</th>
+                <th scope="col">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for med in medicamentos %}
+                <tr>
+                    <td>
+                        <strong>{{ med.nombre }}</strong>
+                        <div class="u-text-875rem text-muted">Marca: {{ med.marca }}</div>
+                    </td>
+                    <td>{{ med.principio_activo }}</td>
+                    <td>{{ med.concentracion }} ({{ med.forma_farmaceutica }})</td>
+                    <td><span class="badge badge-inka">{{ med.categoria }}</span></td>
+                    <td>
+                        {% if med.precio_min %}
+                            <strong class="text-primary">S/ {{ "%.2f"|format(med.precio_min) }}</strong>
+                        {% else %}
+                            <span class="text-muted">N/D</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if med.num_ofertas > 1 %}
+                            <span class="badge badge-inka">{{ med.num_ofertas }} cadenas</span>
+                        {% elif med.num_ofertas == 1 %}
+                            <span class="badge badge-generic">1 cadena</span>
+                        {% else %}
+                            <span class="badge u-background-fee2e2 u-color-b91c1c">Sin datos</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="flex-row u-gap-0-35rem">
+                            <a href="{{ url_for('ficha', medicamento_id=med.id) }}" class="btn btn-secondary btn-sm">Ficha</a>
+                            <a href="{{ url_for('comparador', q=med.nombre) }}" class="btn btn-secondary btn-sm">Comparar</a>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+/* Shared motion language. Content remains visible before JavaScript runs. */
+:root {
+  --motion-press: 120ms;
+  --motion-feedback: 180ms;
+  --motion-menu: 220ms;
+  --motion-reveal: 450ms;
+  --motion-hero: 550ms;
+  --motion-photo: 650ms;
+  --motion-ease: cubic-bezier(.2, 0, 0, 1);
+}
+
+.nav-disclosure, .nav-panel { display: contents; }
+.category-motion { min-width: 0; }
+.category-motion .category-card { height: 100%; }
+.menu-icons { position: relative; display: inline-flex; width: 20px; height: 20px; }
+.menu-close-icon { position: absolute; inset: 0; opacity: 0; scale: .25; }
+.menu-toggle[aria-expanded="true"] .menu-open-icon { opacity: 0; scale: .25; }
+.menu-toggle[aria-expanded="true"] .menu-close-icon { opacity: 1; scale: 1; }
+.submit-content { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.busy-indicator { width: 16px; height: 16px; flex-shrink: 0; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+.btn.is-processing, .search-box-large button.is-processing { display: inline-grid; grid-template-areas: "content"; }
+.btn.is-processing > *, .search-box-large button.is-processing > * { grid-area: content; }
+.is-processing .submit-original { visibility: hidden; }
+.submit-progress { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* A grid disclosure keeps a reversible transition without delaying focus state. */
+@media (max-width: 900px) {
+  .nav-container { row-gap: 0; }
+  .nav-disclosure { display: grid; grid-template-rows: 1fr; width: 100%; }
+  .nav-panel { display: block; min-height: 0; overflow: hidden; }
+  .nav-panel .nav-links { display: flex; margin: 0; padding-top: 12px; }
+  .js .nav-disclosure { grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
+  .js .nav-disclosure.is-open { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .search-box-large button {
+    transition: transform var(--motion-press) var(--motion-ease);
+  }
+  .btn:not(:disabled):active, .search-box-large button:not(:disabled):active {
+    transform: scale(.96);
+  }
+  .category-card, .product-card {
+    transition: transform var(--motion-feedback) var(--motion-ease), box-shadow var(--motion-feedback) var(--motion-ease);
+  }
+  .category-bottom .icon, .text-link .icon, .source-strip a .icon {
+    transition: transform var(--motion-feedback) var(--motion-ease);
+  }
+  .menu-icons .icon {
+    transition: opacity var(--motion-menu) var(--motion-ease), scale var(--motion-menu) var(--motion-ease), filter var(--motion-menu) var(--motion-ease);
+  }
+  .menu-close-icon, .menu-toggle[aria-expanded="true"] .menu-open-icon { filter: blur(4px); }
+  .menu-toggle[aria-expanded="true"] .menu-close-icon { filter: blur(0); }
+  .busy-indicator { animation: busy-turn .8s linear infinite; }
+  @keyframes busy-turn { to { transform: rotate(360deg); } }
+}
+
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .js .nav-disclosure {
+    transition: grid-template-rows var(--motion-menu) var(--motion-ease), opacity var(--motion-menu) var(--motion-ease), visibility 0s var(--motion-menu);
+  }
+  .js .nav-disclosure.is-open { transition-delay: 0s; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .category-card:hover, .product-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+  .category-card:hover .category-bottom .icon, .text-link:hover .icon, .source-strip a:hover .icon { transform: translateX(4px); }
+}
+
+@media print {
+  .nav-disclosure { display: none; }
+  [data-motion] { opacity: 1 !important; transform: none !important; }
+}

@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}{{ med.nombre }} — Ficha Técnica{% endblock %}
+
+{% block content %}
+<div class="u-mb-1-5rem">
+    <a href="{{ url_for('catalogo') }}" class="u-text-875rem font-semibold">&larr; Volver al catálogo</a>
+    <h1 class="u-text-2rem font-semibold u-color-var---text-main u-mt-0-5rem">{{ med.nombre }}</h1>
+    <span class="cat-badge">{{ med.categoria }}</span>
+</div>
+
+<div class="grid-3 u-mb-2rem">
+    <!-- Columna 1: Atributos Farmacológicos -->
+    <div class="card u-grid-column-span-2">
+        <h2 class="u-text-1-2rem font-semibold divider-bottom u-pb-0-5rem u-mb-1rem">
+            Atributos y Características Técnicas
+        </h2>
+        <div class="grid u-grid-template-columns-repeat-2-minmax-0-1fr u-gap-1rem u-text-0-92rem">
+            <div>
+                <span class="text-muted block u-text-875rem">Principio Activo</span>
+                <strong>{{ med.principio_activo }}</strong>
+            </div>
+            <div>
+                <span class="text-muted block u-text-875rem">Concentración</span>
+                <strong>{{ med.concentracion }}</strong>
+            </div>
+            <div>
+                <span class="text-muted block u-text-875rem">Forma Farmacéutica</span>
+                <strong>{{ med.forma_farmaceutica }}</strong>
+            </div>
+            <div>
+                <span class="text-muted block u-text-875rem">Vía de Administración</span>
+                <strong>{{ med.via_administracion }}</strong>
+            </div>
+            <div>
+                <span class="text-muted block u-text-875rem">Presentación / Cantidad</span>
+                <strong>{{ med.cantidad }}</strong>
+            </div>
+            <div>
+                <span class="text-muted block u-text-875rem">Marca / Laboratorio</span>
+                <strong>{{ med.marca }}</strong>
+            </div>
+            <div>
+                <span class="text-muted block u-text-875rem">Clasificación</span>
+                <span class="badge {% if med.es_generico %}badge-generic{% else %}badge-inka{% endif %}">
+                    {% if med.es_generico %}Genérico{% else %}Marca Comercial{% endif %}
+                </span>
+            </div>
+            <div>
+                <span class="text-muted block u-text-875rem">Código Identificador (SKU)</span>
+                <code>{{ med.sku }}</code>
+            </div>
+        </div>
+    </div>
+
+    <!-- Columna 2: Resumen Estadístico NumPy (D32) -->
+    <div class="card u-background-var---bg-card u-border-top-4px-solid-var---primary">
+        <h3 class="u-text-1-1rem font-semibold u-mb-0-75rem">Estadísticas Vigentes</h3>
+        {% if stats.n >= 2 %}
+            <div class="u-text-875rem text-muted u-mb-1rem">
+                Cálculo vectorial NumPy sobre <strong>N = {{ stats.n }}</strong> ofertas actuales:
+            </div>
+            <div class="flex-row flex-col u-gap-0-5rem u-text-0-9rem">
+                <div class="flex-row justify-between">
+                    <span class="text-muted">Precio Mínimo:</span>
+                    <strong class="text-primary">S/ {{ "%.2f"|format(stats.precio_minimo) }}</strong>
+                </div>
+                <div class="flex-row justify-between">
+                    <span class="text-muted">Precio Máximo:</span>
+                    <strong>S/ {{ "%.2f"|format(stats.precio_maximo) }}</strong>
+                </div>
+                <div class="flex-row justify-between">
+                    <span class="text-muted">Precio Promedio:</span>
+                    <strong>S/ {{ "%.2f"|format(stats.promedio) }}</strong>
+                </div>
+                <div class="flex-row justify-between divider-top u-pt-0-5rem">
+                    <span class="text-muted">Diferencia observada:</span>
+                    <strong class="u-color-b45309">S/ {{ "%.2f"|format(stats.diferencia) }}</strong>
+                </div>
+            </div>
+        {% elif stats.n == 1 %}
+            <div class="u-p-1rem surface-muted u-radius-8px text-center">
+                <span class="u-text-875rem text-muted block">Precio Vigente:</span>
+                <span class="u-text-1-5rem font-semibold text-primary">S/ {{ "%.2f"|format(stats.precio_unico) }}</span>
+                <p class="u-text-875rem text-muted u-mt-0-5rem">
+                    Sin suficientes precios para comparar (D26).
+                </p>
+            </div>
+        {% else %}
+            <p class="u-text-875rem text-muted">Sin precios disponibles.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Tabla de Precios Vigentes -->
+<section class="u-mb-2-5rem">
+    <h2 class="u-text-1-3rem font-semibold u-color-var---text-main u-mb-0-75rem">Ofertas Vigentes Verificadas</h2>
+    <div class="table-container" tabindex="0" role="region" aria-label="Tabla de datos, desplazable horizontalmente">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Establecimiento</th>
+                    <th scope="col">Ubicación</th>
+                    <th scope="col">Precio Regular</th>
+                    <th scope="col">Precio Unitario</th>
+                    <th scope="col">Disponibilidad</th>
+                    <th scope="col">Última Captura</th>
+                    <th scope="col">Verificación</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for of in ofertas_vigentes %}
+                    <tr>
+                        <td>
+                            <span class="badge {% if 'Inka' in of.cadena %}badge-inka{% else %}badge-mifa{% endif %}">
+                                {{ of.farmacia_nombre }}
+                            </span>
+                        </td>
+                        <td class="u-text-875rem text-muted">{{ of.departamento }} / {{ of.provincia }}</td>
+                        <td>
+                            <strong class="u-text-1-15rem text-primary">
+                                S/ {{ "%.2f"|format(of.precio) }}
+                            </strong>
+                        </td>
+                        <td class="u-text-875rem text-muted">
+                            {% if of.precio_unitario %}S/ {{ "%.2f"|format(of.precio_unitario) }} / und{% else %}N/D{% endif %}
+                        </td>
+                        <td>
+                            <span class="badge badge-generic">{{ of.disponibilidad }}</span>
+                        </td>
+                        <td class="u-text-875rem text-muted">{{ of.fecha_observacion }}</td>
+                        <td>
+                            <a href="{{ of.url_origen }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm u-text-875rem">
+                                {{ icon('link') }} Fuente Oficial &nearr;
+                            </a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted u-p-2rem">
+                            No hay ofertas vigentes registradas.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Gráfico de Evolución Temporal (Matplotlib) -->
+<section class="u-mb-2-5rem">
+    <h2 class="u-text-1-3rem font-semibold u-color-var---text-main u-mb-0-75rem">Evolución Histórica de Precios (Matplotlib)</h2>
+    <div class="card text-center u-p-1-5rem">
+        <img src="{{ url_for('static', filename='charts/' + chart_lineas) }}" alt="Evolución Histórica de Precios" class="u-max-w-100 u-height-auto u-radius-8px">
+        <div class="u-mt-1rem text-right">
+            <a href="{{ url_for('static', filename='charts/' + chart_lineas) }}" download="evolucion_{{ med.sku }}.png" class="btn btn-secondary btn-sm">
+                {{ icon('download') }} Descargar Gráfico PNG
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Historial Completo de Observaciones -->
+<section>
+    <h2 class="u-text-1-3rem font-semibold u-color-var---text-main u-mb-0-75rem">Trazabilidad Histórica de Observaciones</h2>
+    <div class="table-container" tabindex="0" role="region" aria-label="Tabla de datos, desplazable horizontalmente">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Fecha y Hora</th>
+                    <th scope="col">Farmacia</th>
+                    <th scope="col">Precio Registrado</th>
+                    <th scope="col">Estado de Revisión</th>
+                    <th scope="col">Enlace Original</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for h in historial %}
+                    <tr>
+                        <td class="u-text-875rem">{{ h.fecha_observacion }}</td>
+                        <td>{{ h.farmacia_nombre }}</td>
+                        <td><strong>S/ {{ "%.2f"|format(h.precio) }}</strong></td>
+                        <td>
+                            <span class="badge {% if h.estado == 'Aprobado' %}badge-inka{% else %}badge-min{% endif %}">
+                                {{ h.estado }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ h.url_origen }}" target="_blank" rel="noopener noreferrer" class="u-text-875rem">
+                                Ver URL
+                            </a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

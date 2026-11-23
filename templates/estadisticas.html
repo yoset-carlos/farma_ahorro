@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Panel Estadístico y Visualizaciones{% endblock %}
+
+{% block content %}
+<div class="u-mb-1-5rem">
+    <h1 class="u-text-1-85rem font-semibold u-color-var---text-main">Estadísticas de precios</h1>
+    <p class="text-muted u-text-0-95rem">Indicadores estadísticos vectorizados calculados con NumPy y gráficos generados dinámicamente con Matplotlib.</p>
+</div>
+
+<!-- Filtro de Categoría para el Panel -->
+<form method="GET" action="{{ url_for('estadisticas') }}" class="filters-bar u-mb-2rem">
+    <div class="filter-group u-flex-2">
+        <label for="field-categoria">Filtrar Estadísticas por Categoría</label>
+        <select name="categoria" id="field-categoria">
+            <option value="">Todas las categorías (Muestra Global)</option>
+            {% for cat in categorias %}
+                <option value="{{ cat }}" {% if cat_seleccionada == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Aplicar filtro</button>
+    {% if cat_seleccionada %}
+        <div class="u-align-self-flex-end">
+            <a href="{{ url_for('estadisticas') }}" class="btn btn-secondary">Quitar filtro</a>
+        </div>
+    {% endif %}
+</form>
+
+<!-- Tarjetas de Indicadores Estadísticos NumPy (D32) -->
+<section class="u-mb-2-5rem">
+    <h2 class="u-text-1-3rem font-semibold u-color-var---text-main u-mb-1rem">
+        Indicadores Vectoriales (NumPy) — N = {{ stats.n }} observaciones
+    </h2>
+    <div class="grid-4">
+        <div class="card stat-card">
+            <div class="label">Precio Mínimo</div>
+            <div class="value text-primary">{% if stats.n >= 1 %}S/ {{ "%.2f"|format(stats.precio_minimo|default(0)) }}{% else %}—{% endif %}</div>
+            <div class="u-text-875rem text-muted">np.min()</div>
+        </div>
+        <div class="card stat-card">
+            <div class="label">Precio Máximo</div>
+            <div class="value text-danger">{% if stats.n >= 1 %}S/ {{ "%.2f"|format(stats.precio_maximo|default(0)) }}{% else %}—{% endif %}</div>
+            <div class="u-text-875rem text-muted">np.max()</div>
+        </div>
+        <div class="card stat-card">
+            <div class="label">Media Aritmética</div>
+            <div class="value">{% if stats.n >= 2 %}S/ {{ "%.2f"|format(stats.promedio|default(0)) }}{% else %}—{% endif %}</div>
+            <div class="u-text-875rem text-muted">np.mean()</div>
+        </div>
+        <div class="card stat-card">
+            <div class="label">Mediana</div>
+            <div class="value u-color-var---secondary">{% if stats.n >= 3 %}S/ {{ "%.2f"|format(stats.mediana|default(0)) }}{% else %}—{% endif %}</div>
+            <div class="u-text-875rem text-muted">np.median() (N &ge; 3)</div>
+        </div>
+    </div>
+
+    <!-- Fila 2 de estadísticas avanzadas para N >= 3 y N >= 5 -->
+    {% if stats.n >= 3 %}
+        <div class="grid-3 u-mt-1-25rem">
+            <div class="card u-p-1-25rem">
+                <span class="u-text-875rem text-muted font-semibold">Desviación Estándar</span>
+                <div class="u-text-1-5rem font-semibold u-color-var---text-main u-margin-0-25rem-0">
+                    &plusmn; S/ {{ "%.2f"|format(stats.desviacion_estandar|default(0)) }}
+                </div>
+                <div class="u-text-875rem text-muted">Dispersión de la muestra (np.std)</div>
+            </div>
+            <div class="card u-p-1-25rem">
+                <span class="u-text-875rem text-muted font-semibold">Diferencia de Rango</span>
+                <div class="u-text-1-5rem font-semibold u-color-b45309 u-margin-0-25rem-0">
+                    S/ {{ "%.2f"|format(stats.diferencia|default(0)) }}
+                </div>
+                <div class="u-text-875rem text-muted">Diferencia absoluta (Máx - Mín)</div>
+            </div>
+            <div class="card u-p-1-25rem">
+                <span class="u-text-875rem text-muted font-semibold">Rango Intercuartil (P25 - P75)</span>
+                <div class="u-text-1-5rem font-semibold u-color-var---secondary u-margin-0-25rem-0">
+                    {% if stats.n >= 5 %}
+                        S/ {{ "%.2f"|format(stats.rango_intercuartil|default(0)) }}
+                    {% else %}
+                        <span class="u-text-1rem text-muted">Requiere N &ge; 5</span>
+                    {% endif %}
+                </div>
+                <div class="u-text-875rem text-muted">
+                    {% if stats.n >= 5 %}P25: S/ {{ "%.2f"|format(stats.percentil_25) }} | P75: S/ {{ "%.2f"|format(stats.percentil_75) }}{% else %}Umbral adaptativo{% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</section>
+
+<!-- Visualizaciones Gráficas con Matplotlib (Módulo 06: Mínimo 3 tipos distintos) -->
+<section class="u-mb-2-5rem">
+    <h2 class="u-text-1-4rem font-semibold u-color-var---text-main u-mb-1-5rem">
+        Distribución y evolución de precios
+    </h2>
+
+    <!-- TIPO 1: Barras -->
+    <div class="card u-mb-2rem">
+        <div class="flex-row justify-between items-center u-mb-1rem">
+            <div>
+                <h3 class="u-text-1-2rem font-semibold">1. Gráfico de Barras: Comparativo por Cadena de Farmacia</h3>
+                <p class="u-text-875rem text-muted">Compara el precio vigente de cada medicamento entre Inkafarma y Mifarma.</p>
+            </div>
+            <a href="{{ url_for('static', filename='charts/' + charts.barras) }}" download="grafico_barras_comparativo.png" class="btn btn-secondary btn-sm">
+                {{ icon('download') }} Descargar PNG
+            </a>
+        </div>
+        <div class="text-center">
+            <img src="{{ url_for('static', filename='charts/' + charts.barras) }}" alt="Gráfico de Barras Comparativo" class="u-max-w-100 u-height-auto u-radius-8px">
+        </div>
+    </div>
+
+    <!-- TIPO 2: Histograma -->
+    <div class="card u-mb-2rem">
+        <div class="flex-row justify-between items-center u-mb-1rem">
+            <div>
+                <h3 class="u-text-1-2rem font-semibold">2. Histograma: Distribución de Frecuencia de Precios</h3>
+                <p class="u-text-875rem text-muted">Muestra la concentración y dispersión de precios en rangos homogéneos, con líneas de media y mediana.</p>
+            </div>
+            <a href="{{ url_for('static', filename='charts/' + charts.histograma) }}" download="grafico_histograma_distribucion.png" class="btn btn-secondary btn-sm">
+                {{ icon('download') }} Descargar PNG
+            </a>
+        </div>
+        <div class="text-center">
+            <img src="{{ url_for('static', filename='charts/' + charts.histograma) }}" alt="Histograma de Distribución de Precios" class="u-max-w-100 u-height-auto u-radius-8px">
+        </div>
+    </div>
+
+    <!-- TIPO 3: Líneas de Evolución Temporal -->
+    <div class="card">
+        <div class="flex-row justify-between items-center u-mb-1rem">
+            <div>
+                <h3 class="u-text-1-2rem font-semibold">3. Gráfico de Líneas: Evolución Temporal de Precios</h3>
+                <p class="u-text-875rem text-muted">Serie de tiempo que refleja cambios de precio en fechas sucesivas para verificar estabilidad o ajustes.</p>
+            </div>
+            <a href="{{ url_for('static', filename='charts/' + charts.lineas) }}" download="grafico_lineas_evolucion.png" class="btn btn-secondary btn-sm">
+                {{ icon('download') }} Descargar PNG
+            </a>
+        </div>
+        <div class="text-center">
+            <img src="{{ url_for('static', filename='charts/' + charts.lineas) }}" alt="Gráfico de Líneas Histórico" class="u-max-w-100 u-height-auto u-radius-8px">
+        </div>
+    </div>
+</section>
+{% endblock %}

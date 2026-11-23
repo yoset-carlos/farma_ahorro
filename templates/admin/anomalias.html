@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Control de Calidad y Anomalías{% endblock %}
+
+{% block content %}
+<div class="u-mb-1-5rem">
+    <a href="{{ url_for('admin_dashboard') }}" class="u-text-875rem font-semibold">&larr; Volver al panel de control</a>
+    <h1 class="u-text-1-85rem font-semibold u-color-var---text-main u-mt-0-5rem">Control de Calidad y Revisión de Anomalías</h1>
+    <p class="text-muted u-text-0-95rem">Auditoría de precios atípicos o sospechosos detectados automáticamente durante el scraping (D31).</p>
+</div>
+
+<div class="card u-mb-2rem u-border-left-4px-solid-var---accent">
+    <h3 class="u-text-1rem font-semibold u-color-854d0e u-mb-0-25rem">Regla de Auditoría de Precios (D31)</h3>
+    <p class="u-text-0-88rem u-color-713f12 u-line-height-1-5">
+        Un precio atípico no se modifica ni se borra. El administrador debe verificar el enlace original de la farmacia. Si es correcto, se aprueba para su inclusión en las estadísticas; si fue un error de publicación de la fuente, se rechaza sin alterar el valor crudo original.
+    </p>
+</div>
+
+{% if anomalias %}
+    <div class="table-container" tabindex="0" role="region" aria-label="Tabla de datos, desplazable horizontalmente">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">ID Obs</th>
+                    <th scope="col">Medicamento</th>
+                    <th scope="col">Farmacia</th>
+                    <th scope="col">Precio Crudo</th>
+                    <th scope="col">Motivo de Alerta</th>
+                    <th scope="col">Fecha Captura</th>
+                    <th scope="col">Verificación</th>
+                    <th scope="col">Decisión Administrativa</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for an in anomalias %}
+                    <tr>
+                        <td>#{{ an.id }}</td>
+                        <td>
+                            <strong>{{ an.medicamento_nombre }}</strong>
+                            <div class="u-text-875rem text-muted">{{ an.categoria }}</div>
+                        </td>
+                        <td>{{ an.farmacia_nombre }}</td>
+                        <td>
+                            <strong class="u-text-1-15rem u-color-b45309">
+                                S/ {{ "%.2f"|format(an.precio) }}
+                            </strong>
+                        </td>
+                        <td class="u-text-875rem text-danger">{{ an.motivo_estado|default('Precio fuera de rango esperado', true) }}</td>
+                        <td class="u-text-875rem text-muted">{{ an.fecha_observacion }}</td>
+                        <td>
+                            <a href="{{ an.url_origen }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm u-text-875rem">
+                                {{ icon('link') }} Ver Fuente &nearr;
+                            </a>
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin_resolver_anomalia', obs_id=an.id) }}" class="flex-row u-gap-0-35rem">
+                                <input type="text" name="motivo" aria-label="Motivo de decisión para {{ an.medicamento_nombre }}" placeholder="Motivo de decisión" required class="u-p-0-3rem-0-5rem u-border-1px-solid-var---border u-radius-4px u-text-875rem u-width-140px">
+                                <button type="submit" name="decision" value="Aprobado" class="btn btn-primary btn-sm" title="Aprobar para estadísticas">Aprobar</button>
+                                <button type="submit" name="decision" value="Rechazado" class="btn btn-secondary btn-sm text-danger" title="Rechazar y excluir">Rechazar</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="card text-center u-p-3rem">
+        <span class="u-text-2-5rem">{{ icon('check') }}</span>
+        <h3 class="u-text-1-2rem font-semibold text-primary u-mt-0-5rem">Sin anomalías pendientes</h3>
+        <p class="text-muted u-text-0-9rem u-mt-0-25rem">Todos los precios extraídos se encuentran dentro de los rangos válidos o ya han sido auditados.</p>
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary u-mt-1rem">Volver al Panel</a>
+    </div>
+{% endif %}
+{% endblock %}

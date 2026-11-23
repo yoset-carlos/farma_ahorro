@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Comparador de Precios{% endblock %}
+
+{% block content %}
+<div class="u-mb-1-5rem">
+    <h1 class="u-text-1-85rem font-semibold u-color-var---text-main">Comparador de Precios de Medicamentos</h1>
+    <p class="text-muted u-text-0-95rem">Contrasta las ofertas vigentes entre cadenas de farmacias. Selecciona el modo de comparación para verificar precios idénticos o equivalencias clínicas.</p>
+</div>
+
+<!-- Selector de Modo de Comparación (D24) -->
+<form method="GET" action="{{ url_for('comparador') }}" class="filters-bar">
+    <div class="filter-group u-flex-2 u-min-w-240px">
+        <label for="field-q">Buscar Medicamento o Principio Activo</label>
+        <input type="text" name="q" value="{{ q }}" placeholder="Ej: Panadol, Paracetamol, Apronax..." required id="field-q">
+    </div>
+
+    <div class="filter-group">
+        <label for="field-modo">Modalidad de Comparación (D24)</label>
+        <select name="modo" id="field-modo">
+            <option value="mismo" {% if modo == 'mismo' %}selected{% endif %}>Mismo producto</option>
+            <option value="comparable" {% if modo == 'comparable' %}selected{% endif %}>Productos comparables</option>
+        </select>
+    </div>
+
+    <div class="flex-row u-gap-0-5rem items-end">
+        <button type="submit" class="btn btn-primary">Comparar Ofertas</button>
+        <a href="{{ url_for('comparador') }}" class="btn btn-secondary">Limpiar</a>
+    </div>
+</form>
+
+{% if modo == 'comparable' %}
+    <div class="u-background-fef3c7 u-border-1px-solid-fde047 u-color-854d0e u-p-0-75rem-1rem u-radius-8px u-text-875rem u-mb-1-5rem">
+        {{ icon('info') }} <strong>Aviso Clínico:</strong> El modo <em>Productos Comparables</em> agrupa presentaciones que comparten principio activo, concentración y forma farmacéutica. <strong>La similitud química no constituye afirmación de bioequivalencia ni sustitución médica.</strong>
+    </div>
+{% endif %}
+
+{% if grupos_comparacion %}
+    {% for grupo in grupos_comparacion %}
+        <div class="card u-mb-2rem">
+            <div class="flex-row justify-between items-start divider-bottom u-pb-1rem u-mb-1rem">
+                <div>
+                    <span class="cat-badge">{{ grupo.categoria }}</span>
+                    <h2 class="u-text-1-4rem font-semibold u-color-var---text-main">{{ grupo.titulo }}</h2>
+                    <p class="u-text-0-88rem text-muted u-mt-0-25rem">
+                        <strong>Principio Activo:</strong> {{ grupo.principio_activo }} | 
+                        <strong>Concentración:</strong> {{ grupo.concentracion }} | 
+                        <strong>Forma:</strong> {{ grupo.forma }}
+                    </p>
+                </div>
+                <!-- Resumen de Estadísticas NumPy (D32) -->
+                <div class="text-right">
+                    {% if grupo.num_ofertas > 1 %}
+                        <div class="u-text-875rem text-muted">Muestra (N = {{ grupo.num_ofertas }} ofertas):</div>
+                        <div class="u-text-1-1rem font-semibold text-primary">
+                            Mín: S/ {{ "%.2f"|format(grupo.precio_min) }} | Máx: S/ {{ "%.2f"|format(grupo.precio_max) }}
+                        </div>
+                        <div class="u-text-875rem text-muted">
+                            Diferencia: S/ {{ "%.2f"|format(grupo.diferencia) }} | Promedio: S/ {{ "%.2f"|format(grupo.promedio) }}
+                        </div>
+                    {% else %}
+                        <span class="badge badge-generic u-text-875rem">Sin suficientes precios para comparar (D26)</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Tabla de Ofertas por Establecimiento -->
+            <div class="table-container u-box-shadow-none u-border-1px-solid-f1f5f9 u-margin-0" tabindex="0" role="region" aria-label="Tabla de datos, desplazable horizontalmente">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Cadena / Farmacia</th>
+                            <th scope="col">Producto Publicado</th>
+                            <th scope="col">Marca</th>
+                            <th scope="col">Presentación</th>
+                            <th scope="col">Precio Registrado</th>
+                            <th scope="col">Fecha de Captura</th>
+                            <th scope="col">Fuente Verificada</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in grupo.ofertas %}
+                            <tr {% if item.es_minimo and grupo.num_ofertas > 1 %}class="minimum-row"{% endif %}>
+                                <td>
+                                    <div class="flex-row items-center u-gap-0-5rem">
+                                        <span class="badge {% if 'Inka' in item.farmacia %}badge-inka{% else %}badge-mifa{% endif %}">
+                                            {{ item.farmacia }}
+                                        </span>
+                                        {% if item.es_minimo and grupo.num_ofertas > 1 %}
+                                            <span class="badge badge-min" title="Precio mínimo compartido (D27)">{{ icon('check') }} Menor Precio</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="u-text-875rem text-muted u-mt-0-2rem">
+                                        {{ item.ubicacion }}
+                                    </div>
+                                </td>
+                                <td><strong>{{ item.nombre_publicado }}</strong></td>
+                                <td>{{ item.marca }}</td>
+                                <td>{{ item.cantidad }}</td>
+                                <td>
+                                    <span class="comparison-price {% if item.es_minimo and grupo.num_ofertas > 1 %}text-minimum{% endif %}">
+                                        S/ {{ "%.2f"|format(item.precio) }}
+                                    </span>
+                                </td>
+                                <td class="u-text-875rem text-muted">
+                                    {{ item.fecha }}
+                                </td>
+                                <td>
+                                    <a href="{{ item.url_origen }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm u-text-875rem">
+                                        {{ icon('link') }} Ver Oficial &nearr;
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Enlace a la ficha individual -->
+            <div class="u-mt-1rem text-right">
+                <a href="{{ url_for('ficha', medicamento_id=grupo.medicamento_id) }}" class="u-text-875rem font-semibold">
+                    Ver ficha técnica completa e historial &rarr;
+                </a>
+            </div>
+        </div>
+    {% endfor %}
+{% elif q %}
+    <div class="card text-center u-p-3rem">
+        <p class="u-text-1-1rem text-muted">No se encontraron ofertas registradas para "<strong>{{ q }}</strong>".</p>
+        <p class="u-text-0-88rem text-muted u-mt-0-5rem">Verifica la ortografía o intenta buscar por principio activo genérico (ej. Paracetamol, Ibuprofeno).</p>
+        <a href="{{ url_for('catalogo') }}" class="btn btn-primary u-mt-1rem">Ver Catálogo Completo</a>
+    </div>
+{% else %}
+    <div class="card text-center u-p-3rem">
+        <h3 class="u-text-1-2rem font-semibold u-mb-0-5rem">Inicia una consulta comparativa</h3>
+        <p class="text-muted u-text-0-95rem u-max-w-500px u-margin-0-auto-1-5rem-auto">
+            Ingresa un nombre de medicamento en la barra superior o selecciona una de las sugerencias frecuentes:
+        </p>
+        <div class="flex-row u-gap-0-5rem justify-center u-flex-wrap-wrap">
+            <a href="{{ url_for('comparador', q='Panadol') }}" class="btn btn-secondary btn-sm">Panadol</a>
+            <a href="{{ url_for('comparador', q='Aspirina') }}" class="btn btn-secondary btn-sm">Aspirina</a>
+            <a href="{{ url_for('comparador', q='Apronax') }}" class="btn btn-secondary btn-sm">Apronax</a>
+            <a href="{{ url_for('comparador', q='Naproxeno') }}" class="btn btn-secondary btn-sm">Naproxeno</a>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Metodología y Fuentes de Datos{% endblock %}
+
+{% block content %}
+<div class="u-mb-2rem">
+    <h1 class="u-text-1-85rem font-semibold u-color-var---text-main">Metodología y Fuentes de Extracción</h1>
+    <p class="text-muted u-text-0-95rem">Trazabilidad técnica del proceso de recolección de precios públicos de medicamentos en Perú.</p>
+</div>
+
+<div class="grid-2 u-mb-2rem">
+    <div class="card">
+        <h2 class="u-text-1-25rem font-semibold u-mb-0-75rem text-primary">Fuentes Monitoreadas</h2>
+        <div class="flex-row flex-col u-gap-1rem">
+            {% for fuente in fuentes %}
+                <div class="u-p-1rem u-border-1px-solid-var---border u-radius-8px u-background-var---bg-card">
+                    <div class="flex-row justify-between items-center">
+                        <strong class="u-text-1-05rem">{{ fuente.nombre }}</strong>
+                        <span class="badge {% if fuente.habilitada %}badge-inka{% else %}badge-generic{% endif %}">
+                            {% if fuente.habilitada %}Habilitada{% else %}Deshabilitada{% endif %}
+                        </span>
+                    </div>
+                    <div class="u-text-875rem text-muted u-mt-0-35rem">
+                        <strong>Estado:</strong> {{ fuente.ultimo_estado }}
+                    </div>
+                    <div class="u-text-875rem text-muted u-mt-0-2rem">
+                        <strong>Última extracción:</strong> {{ fuente.ultima_extraccion|default('Pendiente', true) }}
+                    </div>
+                    <div class="u-mt-0-5rem">
+                        <a href="{{ fuente.url_base }}" target="_blank" rel="noopener noreferrer" class="u-text-875rem font-semibold">
+                            Visitar portal oficial &nearr;
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 class="u-text-1-25rem font-semibold u-mb-0-75rem text-primary">Protocolo Técnico de Extracción</h2>
+        <ol class="u-padding-left-1-25rem u-text-0-9rem u-color-var---text-main u-line-height-1-7">
+            <li><strong>Conexión HTTP segura:</strong> Solicitudes <code>GET</code> con cabeceras de usuario estándar y tiempos de espera controlados (12 segundos) para no sobrecargar los servidores públicos.</li>
+            <li><strong>Procesamiento HTML puro:</strong> Análisis con <code>BeautifulSoup</code> buscando etiquetas canónicas Schema.org JSON-LD y selectores de precios regulares visibles sin ejecución de JavaScript.</li>
+            <li><strong>Depuración con Pandas:</strong> Normalización de cadenas, saneamiento de precios no numéricos, exclusión estricta de nulos y verificación de moneda PEN.</li>
+            <li><strong>Detección de anomalías (D31):</strong> Precios fuera de rangos razonables pasan a estado <em>Pendiente de revisión</em> y quedan fuera de los promedios hasta su aprobación manual.</li>
+            <li><strong>Actualización parcial (D29):</strong> Si una fuente presenta fallas de conexión o errores 403, se preservan sus precios anteriores con su fecha de captura original.</li>
+        </ol>
+    </div>
+</div>
+
+<div class="card u-background-var---bg-card u-border-left-4px-solid-var---secondary">
+    <h3 class="u-text-1-1rem font-semibold u-color-var---secondary u-mb-0-5rem">Nota sobre el Observatorio DIGEMID</h3>
+    <p class="u-text-0-9rem u-color-var---text-main u-line-height-1-6">
+        El Observatorio de Precios de DIGEMID fue evaluado como fuente candidata principal. Tras pruebas de acceso mediante solicitudes HTTP estáticas, el servicio respondió con restricciones de acceso (HTTP 403) y renderizado dependiente de Single Page Application (SPA), impidiendo la extracción por Requests + BeautifulSoup sin emuladores de navegador. En estricto cumplimiento de la decisión <strong>D37</strong> (descartar fuentes incompatibles sin alterar la regla de extracción HTML), el observatorio queda documentado como fuente no compatible para extracción directa en este proyecto.
+    </p>
+</div>
+{% endblock %}

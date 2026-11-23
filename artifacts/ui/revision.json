@@ -1,0 +1,243 @@
+{
+  "responsive": [
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/",
+      "scroll": 345,
+      "unlabelled": [],
+      "width": 360
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/catalogo",
+      "scroll": 345,
+      "unlabelled": [],
+      "width": 360
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/comparador?q=Panadol&modo=mismo",
+      "scroll": 345,
+      "unlabelled": [],
+      "width": 360
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/comparador?q=Paracetamol&modo=comparable",
+      "scroll": 345,
+      "unlabelled": [],
+      "width": 360
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/medicamento/1",
+      "scroll": 345,
+      "unlabelled": [],
+      "width": 360
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/estadisticas",
+      "scroll": 345,
+      "unlabelled": [],
+      "width": 360
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/fuentes",
+      "scroll": 345,
+      "unlabelled": [],
+      "width": 360
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/admin/login",
+      "scroll": 345,
+      "unlabelled": [],
+      "width": 360
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/",
+      "scroll": 753,
+      "unlabelled": [],
+      "width": 768
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/catalogo",
+      "scroll": 753,
+      "unlabelled": [],
+      "width": 768
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/comparador?q=Panadol&modo=mismo",
+      "scroll": 753,
+      "unlabelled": [],
+      "width": 768
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/comparador?q=Paracetamol&modo=comparable",
+      "scroll": 753,
+      "unlabelled": [],
+      "width": 768
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/medicamento/1",
+      "scroll": 753,
+      "unlabelled": [],
+      "width": 768
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/estadisticas",
+      "scroll": 753,
+      "unlabelled": [],
+      "width": 768
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/fuentes",
+      "scroll": 753,
+      "unlabelled": [],
+      "width": 768
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/admin/login",
+      "scroll": 753,
+      "unlabelled": [],
+      "width": 768
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/",
+      "scroll": 1425,
+      "unlabelled": [],
+      "width": 1440
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/catalogo",
+      "scroll": 1425,
+      "unlabelled": [],
+      "width": 1440
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/comparador?q=Panadol&modo=mismo",
+      "scroll": 1425,
+      "unlabelled": [],
+      "width": 1440
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/comparador?q=Paracetamol&modo=comparable",
+      "scroll": 1425,
+      "unlabelled": [],
+      "width": 1440
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/medicamento/1",
+      "scroll": 1425,
+      "unlabelled": [],
+      "width": 1440
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/estadisticas",
+      "scroll": 1425,
+      "unlabelled": [],
+      "width": 1440
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/fuentes",
+      "scroll": 1425,
+      "unlabelled": [],
+      "width": 1440
+    },
+    {
+      "missingImages": [],
+      "overflow": false,
+      "path": "/admin/login",
+      "scroll": 1425,
+      "unlabelled": [],
+      "width": 1440
+    },
+    {
+      "overflow": false,
+      "path": "/admin/dashboard",
+      "scroll": 345,
+      "width": 360
+    },
+    {
+      "overflow": false,
+      "path": "/admin/anomalias",
+      "scroll": 345,
+      "width": 360
+    },
+    {
+      "overflow": false,
+      "path": "/admin/dashboard",
+      "scroll": 753,
+      "width": 768
+    },
+    {
+      "overflow": false,
+      "path": "/admin/anomalias",
+      "scroll": 753,
+      "width": 768
+    },
+    {
+      "overflow": false,
+      "path": "/admin/dashboard",
+      "scroll": 1425,
+      "width": 1440
+    },
+    {
+      "overflow": false,
+      "path": "/admin/anomalias",
+      "scroll": 1425,
+      "width": 1440
+    }
+  ],
+  "interactions": {
+    "login": true,
+    "sourceToggle": true,
+    "catalogViews": true,
+    "catalogCombinedFilter": true,
+    "clearFilters": true,
+    "mobileMenu": true,
+    "escapeRestoresFocus": true,
+    "mobileTablesScrollLocally": true
+  },
+  "console": []
+}
