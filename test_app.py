@@ -185,5 +185,27 @@ class TestFarmaAhorro(unittest.TestCase):
         self.assertEqual(len(minima), 2)
         self.assertTrue(all("57.20" in row.get_text() for row in minima))
 
+    def test_17_catalog_price_range(self):
+        from bs4 import BeautifulSoup
+        response = self.client.get('/catalogo?q=Panadol+500mg&precio_min=57.20&precio_max=57.20')
+        self.assertEqual(response.status_code, 200)
+        document = BeautifulSoup(response.data, 'html.parser')
+        self.assertEqual(len(document.select('.catalog-product')), 1)
+        self.assertIn('S/ 57.20', document.select_one('.catalog-product-price').get_text())
+        response = self.client.get('/catalogo?q=Panadol+500mg&precio_min=57.21&precio_max=57.22')
+        self.assertIn('No se encontraron medicamentos'.encode(), response.data)
+
+    def test_18_catalog_brand_and_form(self):
+        from bs4 import BeautifulSoup
+        response = self.client.get('/catalogo?marca=BAYER&forma=Tableta')
+        self.assertEqual(response.status_code, 200)
+        document = BeautifulSoup(response.data, 'html.parser')
+        cards = document.select('.catalog-product')
+        self.assertTrue(cards)
+        self.assertTrue(all('BAYER' in card.get_text() for card in cards))
+        self.assertNotIn('Panadol', ''.join(card.get_text() for card in cards))
+        self.assertNotIn('Apronax', ''.join(card.get_text() for card in cards))
+        self.assertEqual(document.select_one('#field-marca option[selected]')['value'], 'BAYER')
+
 if __name__ == "__main__":
     unittest.main()

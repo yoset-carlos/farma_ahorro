@@ -6,8 +6,9 @@
 <title>{% block title %}FarmaAhorro{% endblock %} — Precios reales y estadísticas</title>
 <link rel="preload" href="{{ url_for('static', filename='fonts/manrope.ttf') }}" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/motion.css') }}"><link rel="icon" href="{{ url_for('static', filename='images/mark.svg') }}" type="image/svg+xml">
+{% if request.endpoint == 'catalogo' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/catalog.css') }}">{% endif %}
 </head>
-<body class="{% if request.endpoint and request.endpoint.startswith('admin_') %}admin-page{% endif %}">
+<body class="{% if request.endpoint and request.endpoint.startswith('admin_') %}admin-page{% elif request.endpoint == 'catalogo' %}catalog-theme{% endif %}">
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 <div class="topbar"><span>Precios públicos. Información transparente.</span><a href="{{ url_for('fuentes') }}">Conoce nuestras fuentes {{ icon('arrow') }}</a></div>
 <header class="navbar"><nav class="nav-container" aria-label="Navegación principal">

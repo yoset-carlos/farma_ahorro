@@ -1,0 +1,73 @@
+[
+  {
+    "sku": "072410",
+    "source": "https://inkafarma.pe/producto/panadol-forte-65mg-500mg-tableta/072410",
+    "image": "https://dcuk1cxrnzjkh.cloudfront.net/imagesproducto/072410X.jpg",
+    "status": "downloaded"
+  },
+  {
+    "sku": "109005",
+    "source": "https://inkafarma.pe/producto/aspirina-100mg-tabletas/109005",
+    "image": "https://dcuk1cxrnzjkh.cloudfront.net/imagesproducto/109005X.jpg",
+    "status": "downloaded"
+  },
+  {
+    "sku": "025764",
+    "source": "https://inkafarma.pe/producto/apronax-275mg-tabletas-recubiertas/025764",
+    "image": "https://dcuk1cxrnzjkh.cloudfront.net/imagesproducto/025764X.jpg",
+    "status": "downloaded"
+  },
+  {
+    "sku": "085254",
+    "source": "https://inkafarma.pe/producto/naproxeno-sodico-550mg-tableta-recubierta/085254",
+    "image": "https://dcuk1cxrnzjkh.cloudfront.net/imagesproducto/085254X.jpg",
+    "status": "downloaded"
+  },
+  {
+    "sku": "036723",
+    "source": "https://inkafarma.pe/producto/panadol-500mg-tableta/036723",
+    "image": "https://dcuk1cxrnzjkh.cloudfront.net/imagesproducto/036723X.jpg",
+    "status": "downloaded"
+  },
+  {
+    "sku": "093090",
+    "source": "https://inkafarma.pe/producto/panadol-ninos-160mg-5ml-jarabe/093090",
+    "image": "https://dcuk1cxrnzjkh.cloudfront.net/imagesproducto/093090X.jpg",
+    "status": "downloaded"
+  },
+  {
+    "sku": "072692",
+    "source": "https://inkafarma.pe/producto/cafiaspirina-forte-650mg-65mg-tableta/072692",
+    "image": "https://dcuk1cxrnzjkh.cloudfront.net/imagesproducto/072692X.jpg",
+    "status": "downloaded"
+  },
+  {
+    "sku": "074238",
+    "source": "https://inkafarma.pe/producto/apronax-pro-660mg-comprimido-de-liberacion-modificada/074238",
+    "image": "https://dcuk1cxrnzjkh.cloudfront.net/imagesproducto/074238X.jpg",
+    "status": "downloaded"
+  },
+  {
+    "sku": "085255",
+    "source": "https://inkafarma.pe/producto/paracetamol-120mg-5ml-solucion-oral/085255",
+    "image": "https://dcuk1cxrnzjkh.cloudfront.net/imagesproducto/085255X.jpg",
+    "status": "downloaded"
+  },
+  {
+    "sku": "085251",
+    "source": "https://inkafarma.pe/producto/ibuprofeno-100mg-5ml-suspension-oral/085251",
+    "image": "https://dcuk1cxrnzjkh.cloudfront.net/imagesproducto/085251X.jpg",
+    "status": "downloaded"
+  },
+  {
+    "sku": "085252",
+    "source": "https://inkafarma.pe/producto/loratadina-5mg-5ml-solucion-oral/085252",
+    "image": "https://dcuk1cxrnzjkh.cloudfront.net/imagesproducto/085252X.jpg",
+    "status": "downloaded"
+  },
+  {
+    "sku": "093127",
+    "source": "https://inkafarma.pe/producto/omeprazol-20mg-capsulas/093127",
+    "status": "no matching image"
+  }
+]

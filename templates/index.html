@@ -6,7 +6,29 @@
 <form action="{{ url_for('catalogo') }}" method="GET" class="search-box-large" data-motion="hero" data-motion-order="3"><label class="sr-only" for="hero-search">Buscar medicamento, principio activo o marca</label>{{ icon('search') }}<input type="search" id="hero-search" name="q" placeholder="¿Qué medicamento buscas?" required><button type="submit">Buscar {{ icon('arrow') }}</button></form>
 <div class="hero-suggestions"><span>Explora:</span><a href="{{ url_for('catalogo', q='Paracetamol') }}">Paracetamol</a><a href="{{ url_for('catalogo', q='Panadol') }}">Panadol</a><a href="{{ url_for('catalogo', q='Ibuprofeno') }}">Ibuprofeno</a></div>
 <div class="hero-proof">{{ icon('shield') }} Precios de fuentes oficiales <span>·</span> Sin recomendaciones médicas</div></div>
-<div class="hero-media" data-motion="photo"><img src="{{ url_for('static', filename='images/pharmacy.webp') }}" width="880" height="1080" alt="Interior de una farmacia con estantes de productos de salud" fetchpriority="high"><div class="photo-caption"><span class="photo-caption-icon">{{ icon('pill') }}</span><div><strong>Tu consulta, más clara.</strong><span>Consulta. Compara. Verifica.</span></div>{{ icon('arrow') }}</div><span class="media-label">FarmaAhorro / Perú</span></div>
+<section class="hero-media home-carousel" aria-label="Conoce FarmaAhorro" aria-roledescription="carrusel" data-carousel>
+  <div class="carousel-slides" id="inicio-diapositivas" aria-live="off">
+    {% for image, description in [
+      ('comparar', 'Ilustración de un farmacéutico junto a un teléfono con un comparador de precios de medicamentos en Perú.'),
+      ('fuentes', 'Ilustración de una usuaria consultando medicamentos y fuentes de información en una tableta.'),
+      ('estadisticas', 'Ilustración de una farmacéutica junto a un panel de estadísticas y tendencias de precios.'),
+      ('informacion', 'Ilustración de un farmacéutico y una usuaria consultando información sobre un medicamento.')
+    ] %}
+    <div class="carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="{{ loop.index }} de 4" {% if not loop.first %}hidden{% endif %}>
+      <img src="{{ url_for('static', filename='images/inicio-' ~ image ~ '.webp') }}" width="1000" height="1250" alt="{{ description }}" {% if loop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+    </div>
+    {% endfor %}
+  </div>
+  <div class="carousel-controls" hidden>
+    <button type="button" class="carousel-arrow carousel-prev" aria-label="Imagen anterior" aria-controls="inicio-diapositivas">{{ icon('arrow') }}</button>
+    <div class="carousel-dots" aria-label="Elegir imagen">
+      {% for i in range(4) %}<button type="button" class="carousel-dot" aria-label="Mostrar imagen {{ i + 1 }} de 4" aria-controls="inicio-diapositivas" {% if i == 0 %}aria-current="true"{% endif %} data-slide="{{ i }}"><span></span></button>{% endfor %}
+    </div>
+    <button type="button" class="carousel-arrow carousel-next" aria-label="Imagen siguiente" aria-controls="inicio-diapositivas">{{ icon('arrow') }}</button>
+    <button type="button" class="carousel-rotation" aria-label="Pausar cambio automático">Pausar</button>
+  </div>
+  <p class="carousel-note">Ilustraciones de referencia. Consulta los precios reales en el catálogo.</p>
+</section>
 </section>
 <div class="source-strip"><span>Información pública de farmacias peruanas</span><strong>Inkafarma<span class="source-dot">.</span></strong><strong>Mifarma<span class="source-dot">.</span></strong><a href="{{ url_for('fuentes') }}">Ver metodología {{ icon('arrow') }}</a></div>
 <section class="home-section"><div class="section-heading" data-motion="reveal"><div><span class="eyebrow">Encuentra lo que buscas</span><h2>Explora por categoría</h2></div><a class="text-link" href="{{ url_for('catalogo') }}">Ver todo el catálogo {{ icon('arrow') }}</a></div><div class="category-grid">

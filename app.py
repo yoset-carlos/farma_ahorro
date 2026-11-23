@@ -66,6 +66,10 @@ def catalogo():
     categoria = request.args.get("categoria", "").strip()
     cadena = request.args.get("cadena", "").strip()
     orden = request.args.get("orden", "nombre_asc").strip()
+    marca = request.args.get("marca", "").strip()
+    forma = request.args.get("forma", "").strip()
+    precio_minimo = request.args.get("precio_min", type=float)
+    precio_maximo = request.args.get("precio_max", type=float)
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -73,6 +77,8 @@ def catalogo():
     # Obtener categorías únicas para el selector de filtros
     cursor.execute("SELECT DISTINCT categoria FROM medicamentos ORDER BY categoria")
     categorias = [r["categoria"] for r in cursor.fetchall()]
+    marcas = [r[0] for r in cursor.execute("SELECT DISTINCT marca FROM medicamentos WHERE marca IS NOT NULL ORDER BY marca")]
+    formas = [r[0] for r in cursor.execute("SELECT DISTINCT forma_farmaceutica FROM medicamentos WHERE forma_farmaceutica IS NOT NULL ORDER BY forma_farmaceutica")]
 
     # Consulta base con agregación de precios vigentes
     query = """
@@ -119,7 +125,23 @@ def catalogo():
         query += " AND f.cadena = ?"
         params.append(cadena)
 
+    if marca:
+        query += " AND m.marca = ?"
+        params.append(marca)
+    if forma:
+        query += " AND m.forma_farmaceutica = ?"
+        params.append(forma)
+
     query += " GROUP BY m.id"
+    price_conditions = []
+    if precio_minimo is not None and np.isfinite(precio_minimo) and precio_minimo >= 0:
+        price_conditions.append("MIN(o.precio) >= ?")
+        params.append(precio_minimo)
+    if precio_maximo is not None and np.isfinite(precio_maximo) and precio_maximo >= 0:
+        price_conditions.append("MIN(o.precio) <= ?")
+        params.append(precio_maximo)
+    if price_conditions:
+        query += " HAVING " + " AND ".join(price_conditions)
 
     # Ordenamiento
     if orden == "precio_asc":
@@ -136,7 +158,10 @@ def catalogo():
     return render_template(
         "catalogo.html",
         medicamentos=medicamentos,
-        categorias=categorias
+        categorias=categorias,
+        marcas=marcas,
+        formas=formas,
+        imagenes_productos={med['sku'] for med in medicamentos if os.path.isfile(os.path.join(app.static_folder, 'images', 'productos', med['sku'] + '.webp'))}
     )
 
 

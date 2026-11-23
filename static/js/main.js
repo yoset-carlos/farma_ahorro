@@ -4,6 +4,72 @@ document.documentElement.classList.add('js');
 document.addEventListener('DOMContentLoaded', () => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = window.matchMedia('(max-width: 900px)');
+  const catalogDisclosure = document.querySelector('.catalog-filter-disclosure');
+  if (catalogDisclosure) {
+    const compactFilters = window.matchMedia('(max-width: 700px)');
+    const setFilterLayout = () => { catalogDisclosure.open = !compactFilters.matches; };
+    compactFilters.addEventListener('change', setFilterLayout);
+    setFilterLayout();
+  }
+  document.querySelectorAll('[data-carousel]').forEach(carousel => {
+    const slides = [...carousel.querySelectorAll('.carousel-slide')];
+    const dots = [...carousel.querySelectorAll('[data-slide]')];
+    const viewport = carousel.querySelector('.carousel-slides');
+    const rotation = carousel.querySelector('.carousel-rotation');
+    let current = 0;
+    let timer;
+    let playing = true;
+    let hovered = false;
+    let touchStart;
+    let rotationIntent;
+    const stop = () => { window.clearInterval(timer); timer = undefined; };
+    const show = index => {
+      current = (index + slides.length) % slides.length;
+      slides.forEach((slide, i) => { slide.hidden = i !== current; });
+      dots.forEach((dot, i) => {
+        if (i === current) dot.setAttribute('aria-current', 'true');
+        else dot.removeAttribute('aria-current');
+      });
+    };
+    const schedule = () => {
+      stop();
+      rotation.textContent = playing ? 'Pausar' : 'Reproducir';
+      rotation.setAttribute('aria-label', playing ? 'Pausar cambio automático' : 'Iniciar cambio automático');
+      viewport.setAttribute('aria-live', playing ? 'off' : 'polite');
+      if (playing && !hovered && !document.hidden) timer = window.setInterval(() => show(current + 1), 6500);
+    };
+    const navigate = index => { playing = false; schedule(); show(index); };
+    carousel.querySelector('.carousel-controls').hidden = false;
+    carousel.querySelector('.carousel-prev').addEventListener('click', () => navigate(current - 1));
+    carousel.querySelector('.carousel-next').addEventListener('click', () => navigate(current + 1));
+    dots.forEach(dot => dot.addEventListener('click', () => navigate(Number(dot.dataset.slide))));
+    rotation.addEventListener('pointerdown', () => { rotationIntent = !playing; });
+    rotation.addEventListener('pointercancel', () => { rotationIntent = undefined; });
+    rotation.addEventListener('click', () => { playing = rotationIntent ?? !playing; rotationIntent = undefined; schedule(); });
+    carousel.addEventListener('mouseenter', () => { hovered = true; schedule(); });
+    carousel.addEventListener('mouseleave', () => { hovered = false; schedule(); });
+    carousel.addEventListener('focusin', () => { playing = false; schedule(); });
+    carousel.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      navigate(current + (event.key === 'ArrowRight' ? 1 : -1));
+    });
+    viewport.addEventListener('touchstart', event => {
+      touchStart = event.touches.length === 1 ? [event.touches[0].clientX, event.touches[0].clientY] : null;
+    }, { passive: true });
+    viewport.addEventListener('touchend', event => {
+      if (!touchStart || !event.changedTouches.length) return;
+      const dx = event.changedTouches[0].clientX - touchStart[0];
+      const dy = event.changedTouches[0].clientY - touchStart[1];
+      touchStart = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) navigate(current + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    viewport.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
+    document.addEventListener('visibilitychange', schedule);
+    window.addEventListener('pagehide', stop);
+    window.addEventListener('pageshow', schedule);
+    schedule();
+  });
   const activeAnimations = new Set();
   const tokens = getComputedStyle(document.documentElement);
   const duration = name => parseFloat(tokens.getPropertyValue(`--motion-${name}`));
