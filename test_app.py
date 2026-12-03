@@ -207,5 +207,104 @@ class TestFarmaAhorro(unittest.TestCase):
         self.assertNotIn('Apronax', ''.join(card.get_text() for card in cards))
         self.assertEqual(document.select_one('#field-marca option[selected]')['value'], 'BAYER')
 
+    def test_19_accent_insensitive_and_multiword_search(self):
+        # Búsqueda sin tildes ni ñ y multi-palabra entre columnas
+        for query, esperado in [
+            ("acido", "Aspirina 100mg Tableta"),
+            ("sodico", "Naproxeno"),
+            ("ninos", "Panadol Niños 160mg/5ml Jarabe"),
+            ("paracetamol jarabe", "Panadol Niños 160mg/5ml Jarabe"),
+        ]:
+            with self.subTest(query=query):
+                resp = self.client.get(f"/catalogo?q={query}")
+                self.assertEqual(resp.status_code, 200)
+                self.assertIn(esperado.encode(), resp.data)
+
+        # En comparador debe aceptar búsquedas sin tilde y por marca
+        resp_comp = self.client.get("/comparador?q=sodico&modo=mismo")
+        self.assertEqual(resp_comp.status_code, 200)
+        self.assertIn(b"Naproxeno", resp_comp.data)
+
+        resp_marca = self.client.get("/comparador?q=BAYER&modo=mismo")
+        self.assertEqual(resp_marca.status_code, 200)
+        self.assertIn(b"Aspirina", resp_marca.data)
+
+    def test_20_comparador_shows_registered_med_without_observations(self):
+        # Insertar un medicamento sin observaciones y verificar que no diga "No se encontraron ofertas"
+        conn = get_connection()
+        conn.execute("""
+            INSERT INTO medicamentos (
+                sku, slug, nombre, principio_activo, marca, concentracion,
+                forma_farmaceutica, via_administracion, cantidad, categoria, es_generico
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            "999001", "prueba-sin-precio/999001", "Prueba Sin Precio 500mg Tableta",
+            "Principio Prueba", "LABTEST", "500mg", "Tableta", "Oral",
+            "Caja x 10", "Pruebas", 0
+        ))
+        conn.commit()
+        conn.close()
+
+        resp = self.client.get("/comparador?q=Prueba+Sin+Precio&modo=mismo")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(b"Prueba Sin Precio 500mg Tableta", resp.data)
+        self.assertIn("Sin observaciones capturadas aún".encode(), resp.data)
+
+    def test_21_live_discovery_triggered_when_catalog_miss(self):
+        def fake_discover(termino, limite=5):
+            conn = get_connection()
+            cur = conn.cursor()
+            cur.execute("""
+                INSERT INTO medicamentos (
+                    sku, slug, nombre, principio_activo, marca, concentracion,
+                    forma_farmaceutica, via_administracion, cantidad, categoria, es_generico
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                "999002", "medicamento-vivo-demo/999002", "Medicamento Vivo Demo 500mg Tableta",
+                "Principio Demo", "LABDEMO", "500mg", "Tableta", "Oral",
+                "Presentación oficial", "Consulta en vivo", 0
+            ))
+            med_id = cur.lastrowid
+            conn.commit()
+            conn.close()
+            return [med_id]
+
+        app.config["TESTING"] = False
+        try:
+            with patch("app.buscar_y_registrar_medicamentos", side_effect=fake_discover) as mock_disc:
+                resp = self.client.get("/catalogo?q=medicamentovivodemo")
+        finally:
+            app.config["TESTING"] = True
+
+        mock_disc.assert_called_once_with("medicamentovivodemo", limite=5)
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(b"Medicamento Vivo Demo 500mg Tableta", resp.data)
+
+    def test_22_descargar_imagen_producto_validation_and_webp(self):
+        import io
+        from PIL import Image
+        import scraper
+
+        with tempfile.TemporaryDirectory() as tmp_img_dir:
+            # 1. Rechazar SKU con path traversal
+            self.assertFalse(scraper.descargar_imagen_producto("../evil", "https://dcuk1cxrnzjkh.cloudfront.net/x.jpg", dest_dir=tmp_img_dir))
+            # 2. Rechazar host no permitido (protección SSRF)
+            self.assertFalse(scraper.descargar_imagen_producto("123456", "https://evil.example.com/123456.jpg", dest_dir=tmp_img_dir))
+
+            # 3. Guardar imagen válida en WebP desde host oficial mockeado
+            buf = io.BytesIO()
+            Image.new("RGB", (80, 60), color=(15, 118, 110)).save(buf, format="JPEG")
+            fake_resp = type("Resp", (), {"status_code": 200, "content": buf.getvalue()})()
+            with patch("scraper._get_con_reintento", return_value=fake_resp):
+                ok = scraper.descargar_imagen_producto(
+                    "108185",
+                    imagen_url="https://dcuk1cxrnzjkh.cloudfront.net/imagesproducto/108185L.jpg",
+                    dest_dir=tmp_img_dir,
+                )
+            self.assertTrue(ok)
+            saved = Path(tmp_img_dir) / "108185.webp"
+            self.assertTrue(saved.is_file())
+            self.assertGreater(saved.stat().st_size, 0)
+
 if __name__ == "__main__":
     unittest.main()

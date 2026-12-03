@@ -6,13 +6,13 @@
 <div class="u-mb-1-5rem">
     <a href="{{ url_for('admin_dashboard') }}" class="u-text-875rem font-semibold">&larr; Volver al panel de control</a>
     <h1 class="u-text-1-85rem font-semibold u-color-var---text-main u-mt-0-5rem">Control de Calidad y Revisión de Anomalías</h1>
-    <p class="text-muted u-text-0-95rem">Auditoría de precios atípicos o sospechosos detectados automáticamente durante el scraping (D31).</p>
+    <p class="text-muted u-text-0-95rem">Revisión manual de precios atípicos detectados automáticamente durante la extracción en farmacias.</p>
 </div>
 
 <div class="card u-mb-2rem u-border-left-4px-solid-var---accent">
-    <h3 class="u-text-1rem font-semibold u-color-854d0e u-mb-0-25rem">Regla de Auditoría de Precios (D31)</h3>
+    <h3 class="u-text-1rem font-semibold u-color-854d0e u-mb-0-25rem">Cómo auditar un precio atípico</h3>
     <p class="u-text-0-88rem u-color-713f12 u-line-height-1-5">
-        Un precio atípico no se modifica ni se borra. El administrador debe verificar el enlace original de la farmacia. Si es correcto, se aprueba para su inclusión en las estadísticas; si fue un error de publicación de la fuente, se rechaza sin alterar el valor crudo original.
+        Un precio atípico nunca se edita ni se elimina. Verifica el enlace oficial de la farmacia: si el precio publicado es real, apruébalo para incluirlo en las estadísticas; si fue un error de publicación en la fuente, recházalo manteniendo el valor original registrado.
     </p>
 </div>
 

@@ -5,7 +5,12 @@
 {% block content %}
 <div class="u-mb-1-5rem">
     <h1 class="u-text-1-85rem font-semibold u-color-var---text-main">Estadísticas de precios</h1>
-    <p class="text-muted u-text-0-95rem">Indicadores estadísticos vectorizados calculados con NumPy y gráficos generados dinámicamente con Matplotlib.</p>
+    <p class="text-muted u-text-0-95rem">Resumen claro del comportamiento de los precios observados en farmacias peruanas, con indicadores calculados en NumPy y gráficos de Matplotlib.</p>
+</div>
+
+<div class="guide-box">
+    {{ icon('info') }}
+    <span><strong>¿Cómo leer este panel?</strong> Primero elige una categoría (o deja todas para ver la muestra general). Cuando una categoría tiene pocas observaciones, los indicadores que requieren más datos muestran un guion (<code>—</code>) para no distorsionar los resultados.</span>
 </div>
 
 <!-- Filtro de Categoría para el Panel -->
@@ -36,22 +41,26 @@
         <div class="card stat-card">
             <div class="label">Precio Mínimo</div>
             <div class="value text-primary">{% if stats.n >= 1 %}S/ {{ "%.2f"|format(stats.precio_minimo|default(0)) }}{% else %}—{% endif %}</div>
-            <div class="u-text-875rem text-muted">np.min()</div>
+            <div class="stat-plain-help">El precio más bajo encontrado en la muestra.</div>
+            <span class="stat-tech-tag">np.min()</span>
         </div>
         <div class="card stat-card">
             <div class="label">Precio Máximo</div>
             <div class="value text-danger">{% if stats.n >= 1 %}S/ {{ "%.2f"|format(stats.precio_maximo|default(0)) }}{% else %}—{% endif %}</div>
-            <div class="u-text-875rem text-muted">np.max()</div>
+            <div class="stat-plain-help">El precio más alto registrado en la muestra.</div>
+            <span class="stat-tech-tag">np.max()</span>
         </div>
         <div class="card stat-card">
             <div class="label">Media Aritmética</div>
             <div class="value">{% if stats.n >= 2 %}S/ {{ "%.2f"|format(stats.promedio|default(0)) }}{% else %}—{% endif %}</div>
-            <div class="u-text-875rem text-muted">np.mean()</div>
+            <div class="stat-plain-help">Promedio general de todos los precios observados.</div>
+            <span class="stat-tech-tag">np.mean() · N &ge; 2</span>
         </div>
         <div class="card stat-card">
             <div class="label">Mediana</div>
             <div class="value u-color-var---secondary">{% if stats.n >= 3 %}S/ {{ "%.2f"|format(stats.mediana|default(0)) }}{% else %}—{% endif %}</div>
-            <div class="u-text-875rem text-muted">np.median() (N &ge; 3)</div>
+            <div class="stat-plain-help">Valor central: la mitad cuesta menos y la mitad más.</div>
+            <span class="stat-tech-tag">np.median() · N &ge; 3</span>
         </div>
     </div>
 
@@ -63,14 +72,14 @@
                 <div class="u-text-1-5rem font-semibold u-color-var---text-main u-margin-0-25rem-0">
                     &plusmn; S/ {{ "%.2f"|format(stats.desviacion_estandar|default(0)) }}
                 </div>
-                <div class="u-text-875rem text-muted">Dispersión de la muestra (np.std)</div>
+                <div class="stat-plain-help">Mide cuánto varían los precios respecto al promedio (cuanto menor, más parejos son).</div>
             </div>
             <div class="card u-p-1-25rem">
                 <span class="u-text-875rem text-muted font-semibold">Diferencia de Rango</span>
                 <div class="u-text-1-5rem font-semibold u-color-b45309 u-margin-0-25rem-0">
                     S/ {{ "%.2f"|format(stats.diferencia|default(0)) }}
                 </div>
-                <div class="u-text-875rem text-muted">Diferencia absoluta (Máx - Mín)</div>
+                <div class="stat-plain-help">Brecha total entre el precio más alto y el más bajo de la muestra.</div>
             </div>
             <div class="card u-p-1-25rem">
                 <span class="u-text-875rem text-muted font-semibold">Rango Intercuartil (P25 - P75)</span>
@@ -81,8 +90,8 @@
                         <span class="u-text-1rem text-muted">Requiere N &ge; 5</span>
                     {% endif %}
                 </div>
-                <div class="u-text-875rem text-muted">
-                    {% if stats.n >= 5 %}P25: S/ {{ "%.2f"|format(stats.percentil_25) }} | P75: S/ {{ "%.2f"|format(stats.percentil_75) }}{% else %}Umbral adaptativo{% endif %}
+                <div class="stat-plain-help">
+                    {% if stats.n >= 5 %}Amplitud del 50% central de precios (P25: S/ {{ "%.2f"|format(stats.percentil_25) }} · P75: S/ {{ "%.2f"|format(stats.percentil_75) }}).{% else %}Se muestra cuando hay al menos 5 observaciones.{% endif %}
                 </div>
             </div>
         </div>

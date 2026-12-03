@@ -5,20 +5,20 @@
 {% block content %}
 <div class="u-mb-1-5rem">
     <h1 class="u-text-1-85rem font-semibold u-color-var---text-main">Comparador de Precios de Medicamentos</h1>
-    <p class="text-muted u-text-0-95rem">Contrasta las ofertas vigentes entre cadenas de farmacias. Selecciona el modo de comparación para verificar precios idénticos o equivalencias clínicas.</p>
+    <p class="text-muted u-text-0-95rem">Contrasta lado a lado los precios vigentes entre Inkafarma y Mifarma. Si dos farmacias empatan en el menor precio, ambas se resaltan por igual.</p>
 </div>
 
-<!-- Selector de Modo de Comparación (D24) -->
+<!-- Selector de Modo de Comparación -->
 <form method="GET" action="{{ url_for('comparador') }}" class="filters-bar">
     <div class="filter-group u-flex-2 u-min-w-240px">
-        <label for="field-q">Buscar Medicamento o Principio Activo</label>
-        <input type="text" name="q" value="{{ q }}" placeholder="Ej: Panadol, Paracetamol, Apronax..." required id="field-q">
+        <label for="field-q">Buscar Medicamento, Marca o Principio Activo</label>
+        <input type="text" name="q" value="{{ q }}" placeholder="Ej: Panadol, Repriman, Paracetamol, Apronax..." required id="field-q">
     </div>
 
     <div class="filter-group">
-        <label for="field-modo">Modalidad de Comparación (D24)</label>
+        <label for="field-modo">Tipo de Comparación</label>
         <select name="modo" id="field-modo">
-            <option value="mismo" {% if modo == 'mismo' %}selected{% endif %}>Mismo producto</option>
+            <option value="mismo" {% if modo == 'mismo' %}selected{% endif %}>Mismo producto exacto</option>
             <option value="comparable" {% if modo == 'comparable' %}selected{% endif %}>Productos comparables</option>
         </select>
     </div>
@@ -28,6 +28,17 @@
         <a href="{{ url_for('comparador') }}" class="btn btn-secondary">Limpiar</a>
     </div>
 </form>
+
+<div class="mode-guide-grid" aria-label="Explicación de modalidades de comparación">
+    <div class="mode-guide-card {% if modo != 'comparable' %}is-active{% endif %}">
+        <strong>Mismo producto exacto</strong>
+        <p>Compara exactamente el mismo medicamento, marca y presentación entre farmacias para ver dónde está registrado más bajo.</p>
+    </div>
+    <div class="mode-guide-card {% if modo == 'comparable' %}is-active{% endif %}">
+        <strong>Productos comparables</strong>
+        <p>Agrupa medicamentos con el mismo principio activo, concentración y forma farmacéutica, aunque sean de diferentes marcas o genéricos.</p>
+    </div>
+</div>
 
 {% if modo == 'comparable' %}
     <div class="u-background-fef3c7 u-border-1px-solid-fde047 u-color-854d0e u-p-0-75rem-1rem u-radius-8px u-text-875rem u-mb-1-5rem">
@@ -48,21 +59,37 @@
                         <strong>Forma:</strong> {{ grupo.forma }}
                     </p>
                 </div>
-                <!-- Resumen de Estadísticas NumPy (D32) -->
                 <div class="text-right">
                     {% if grupo.num_ofertas > 1 %}
-                        <div class="u-text-875rem text-muted">Muestra (N = {{ grupo.num_ofertas }} ofertas):</div>
-                        <div class="u-text-1-1rem font-semibold text-primary">
-                            Mín: S/ {{ "%.2f"|format(grupo.precio_min) }} | Máx: S/ {{ "%.2f"|format(grupo.precio_max) }}
-                        </div>
-                        <div class="u-text-875rem text-muted">
-                            Diferencia: S/ {{ "%.2f"|format(grupo.diferencia) }} | Promedio: S/ {{ "%.2f"|format(grupo.promedio) }}
-                        </div>
+                        <span class="badge badge-inka">{{ grupo.num_ofertas }} ofertas comparadas</span>
+                    {% elif grupo.num_ofertas == 1 %}
+                        <span class="badge badge-generic u-text-875rem">Solo 1 farmacia registrada (sin precios suficientes para comparar)</span>
                     {% else %}
-                        <span class="badge badge-generic u-text-875rem">Sin suficientes precios para comparar (D26)</span>
+                        <span class="badge badge-generic u-text-875rem">Sin observaciones capturadas aún</span>
                     {% endif %}
                 </div>
             </div>
+
+            {% if grupo.num_ofertas > 1 %}
+                <div class="compare-summary-strip" aria-label="Resumen de precios comparados">
+                    <div class="compare-kpi kpi-min">
+                        <span>Menor precio</span>
+                        <strong>S/ {{ "%.2f"|format(grupo.precio_min) }}</strong>
+                    </div>
+                    <div class="compare-kpi">
+                        <span>Mayor precio</span>
+                        <strong>S/ {{ "%.2f"|format(grupo.precio_max) }}</strong>
+                    </div>
+                    <div class="compare-kpi kpi-diff">
+                        <span>Diferencia observada</span>
+                        <strong>S/ {{ "%.2f"|format(grupo.diferencia) }}</strong>
+                    </div>
+                    <div class="compare-kpi">
+                        <span>Precio promedio</span>
+                        <strong>S/ {{ "%.2f"|format(grupo.promedio) }}</strong>
+                    </div>
+                </div>
+            {% endif %}
 
             <!-- Tabla de Ofertas por Establecimiento -->
             <div class="table-container u-box-shadow-none u-border-1px-solid-f1f5f9 u-margin-0" tabindex="0" role="region" aria-label="Tabla de datos, desplazable horizontalmente">
@@ -111,6 +138,12 @@
                                     </a>
                                 </td>
                             </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted u-p-1-5rem">
+                                    Este medicamento está registrado en el catálogo, pero aún no tiene precios vigentes disponibles en las fuentes habilitadas.
+                                </td>
+                            </tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -138,6 +171,7 @@
         </p>
         <div class="flex-row u-gap-0-5rem justify-center u-flex-wrap-wrap">
             <a href="{{ url_for('comparador', q='Panadol') }}" class="btn btn-secondary btn-sm">Panadol</a>
+            <a href="{{ url_for('comparador', q='Repriman') }}" class="btn btn-secondary btn-sm">Repriman</a>
             <a href="{{ url_for('comparador', q='Aspirina') }}" class="btn btn-secondary btn-sm">Aspirina</a>
             <a href="{{ url_for('comparador', q='Apronax') }}" class="btn btn-secondary btn-sm">Apronax</a>
             <a href="{{ url_for('comparador', q='Naproxeno') }}" class="btn btn-secondary btn-sm">Naproxeno</a>

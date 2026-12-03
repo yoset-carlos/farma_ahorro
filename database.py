@@ -7,14 +7,26 @@ observaciones históricas, control de anomalías y administración.
 import sqlite3
 import os
 import datetime
+import unicodedata
 from werkzeug.security import generate_password_hash, check_password_hash
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "farma_ahorro.db")
 
+
+def normalizar_texto(texto):
+    """Normaliza texto eliminando tildes/diacríticos y convirtiendo a minúsculas."""
+    if texto is None:
+        return ""
+    descompuesto = unicodedata.normalize("NFKD", str(texto))
+    sin_tildes = "".join(c for c in descompuesto if not unicodedata.combining(c))
+    return sin_tildes.lower().strip()
+
+
 def get_connection():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    conn.create_function("NORMALIZE_TEXT", 1, normalizar_texto)
     return conn
 
 def init_db():

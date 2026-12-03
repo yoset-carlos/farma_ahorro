@@ -3,9 +3,14 @@
 {% block title %}Metodología y Fuentes de Datos{% endblock %}
 
 {% block content %}
-<div class="u-mb-2rem">
+<div class="u-mb-1-5rem">
     <h1 class="u-text-1-85rem font-semibold u-color-var---text-main">Metodología y Fuentes de Extracción</h1>
     <p class="text-muted u-text-0-95rem">Trazabilidad técnica del proceso de recolección de precios públicos de medicamentos en Perú.</p>
+</div>
+
+<div class="guide-box">
+    {{ icon('shield') }}
+    <span><strong>Transparencia total:</strong> todos los precios provienen directamente de las páginas públicas oficiales de Inkafarma y Mifarma. Cada producto incluye enlace directo a la farmacia para que puedas confirmar la información por ti mismo, y también puedes <a href="{{ url_for('exportar_csv') }}"><strong>descargar el dataset completo en CSV</strong></a>.</span>
 </div>
 
 <div class="grid-2 u-mb-2rem">

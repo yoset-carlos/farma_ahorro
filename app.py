@@ -17,10 +17,53 @@ import pandas as pd
 import numpy as np
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database import get_connection, init_db
-from scraper import ejecutar_extraccion_completa, sembrar_datos_historicos_piloto
+from database import get_connection, init_db, normalizar_texto
+from scraper import (
+    ejecutar_extraccion_completa,
+    sembrar_datos_historicos_piloto,
+    buscar_y_registrar_medicamentos,
+    asegurar_imagenes_productos,
+)
 from analytics import obtener_precios_vigentes_df, calcular_estadisticas_numpy, resumen_general_catalogo
 from visualizer import generar_todos_los_graficos, generar_grafico_evolucion_temporal
+
+
+def _construir_filtro_busqueda(q, alias="m", extra_ids=None, por_tokens=False):
+    """Construye filtro SQL insensible a tildes/mayúsculas, por frase o multi-término."""
+    prefix = f"{alias}." if alias else ""
+    campos = (
+        f"NORMALIZE_TEXT({prefix}nombre)",
+        f"NORMALIZE_TEXT({prefix}principio_activo)",
+        f"NORMALIZE_TEXT({prefix}marca)",
+        f"NORMALIZE_TEXT({prefix}concentracion)",
+        f"NORMALIZE_TEXT({prefix}forma_farmaceutica)",
+        f"NORMALIZE_TEXT({prefix}categoria)",
+        f"NORMALIZE_TEXT({prefix}sku)",
+    )
+    q_norm = normalizar_texto(q)
+    if not q_norm:
+        return "", []
+
+    params = []
+    if por_tokens:
+        tokens = [t for t in q_norm.split() if t]
+        clausulas_token = []
+        for token in tokens:
+            patron = f"%{token}%"
+            clausulas_token.append("(" + " OR ".join(f"{campo} LIKE ?" for campo in campos) + ")")
+            params.extend([patron] * len(campos))
+        condicion = "(" + " AND ".join(clausulas_token) + ")"
+    else:
+        patron = f"%{q_norm}%"
+        condicion = "(" + " OR ".join(f"{campo} LIKE ?" for campo in campos) + ")"
+        params.extend([patron] * len(campos))
+
+    if extra_ids:
+        placeholders = ", ".join("?" for _ in extra_ids)
+        condicion = f"({condicion} OR {prefix}id IN ({placeholders}))"
+        params.extend(extra_ids)
+
+    return f" AND {condicion}", params
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
@@ -71,89 +114,114 @@ def catalogo():
     precio_minimo = request.args.get("precio_min", type=float)
     precio_maximo = request.args.get("precio_max", type=float)
 
-    conn = get_connection()
-    cursor = conn.cursor()
+    def _consultar_catalogo(extra_ids=None, por_tokens=False):
+        conn = get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute("SELECT DISTINCT categoria FROM medicamentos ORDER BY categoria")
+            cats = [r["categoria"] for r in cursor.fetchall()]
+            marcs = [r[0] for r in cursor.execute("SELECT DISTINCT marca FROM medicamentos WHERE marca IS NOT NULL ORDER BY marca")]
+            forms = [r[0] for r in cursor.execute("SELECT DISTINCT forma_farmaceutica FROM medicamentos WHERE forma_farmaceutica IS NOT NULL ORDER BY forma_farmaceutica")]
 
-    # Obtener categorías únicas para el selector de filtros
-    cursor.execute("SELECT DISTINCT categoria FROM medicamentos ORDER BY categoria")
-    categorias = [r["categoria"] for r in cursor.fetchall()]
-    marcas = [r[0] for r in cursor.execute("SELECT DISTINCT marca FROM medicamentos WHERE marca IS NOT NULL ORDER BY marca")]
-    formas = [r[0] for r in cursor.execute("SELECT DISTINCT forma_farmaceutica FROM medicamentos WHERE forma_farmaceutica IS NOT NULL ORDER BY forma_farmaceutica")]
+            query = """
+                SELECT 
+                    m.id,
+                    m.sku,
+                    m.slug,
+                    m.nombre,
+                    m.principio_activo,
+                    m.marca,
+                    m.concentracion,
+                    m.forma_farmaceutica,
+                    m.cantidad,
+                    m.categoria,
+                    m.es_generico,
+                    MIN(o.precio) as precio_min,
+                    MAX(o.precio) as precio_max,
+                    COUNT(DISTINCT o.farmacia_id) as num_ofertas
+                FROM medicamentos m
+                LEFT JOIN observaciones o ON m.id = o.medicamento_id AND o.estado = 'Aprobado'
+                  AND o.id = (
+                      SELECT o2.id FROM observaciones o2
+                      WHERE o2.medicamento_id = o.medicamento_id
+                        AND o2.farmacia_id = o.farmacia_id
+                        AND o2.estado = 'Aprobado'
+                      ORDER BY o2.fecha_observacion DESC, o2.id DESC
+                      LIMIT 1
+                  )
+                LEFT JOIN farmacias f ON o.farmacia_id = f.id
+                WHERE 1=1
+            """
+            params = []
 
-    # Consulta base con agregación de precios vigentes
-    query = """
-        SELECT 
-            m.id,
-            m.sku,
-            m.slug,
-            m.nombre,
-            m.principio_activo,
-            m.marca,
-            m.concentracion,
-            m.forma_farmaceutica,
-            m.cantidad,
-            m.categoria,
-            m.es_generico,
-            MIN(o.precio) as precio_min,
-            MAX(o.precio) as precio_max,
-            COUNT(DISTINCT o.farmacia_id) as num_ofertas
-        FROM medicamentos m
-        LEFT JOIN observaciones o ON m.id = o.medicamento_id AND o.estado = 'Aprobado'
-          AND o.id = (
-              SELECT o2.id FROM observaciones o2
-              WHERE o2.medicamento_id = o.medicamento_id
-                AND o2.farmacia_id = o.farmacia_id
-                AND o2.estado = 'Aprobado'
-              ORDER BY o2.fecha_observacion DESC, o2.id DESC
-              LIMIT 1
-          )
-        LEFT JOIN farmacias f ON o.farmacia_id = f.id
-        WHERE 1=1
-    """
-    params = []
+            if q:
+                filtro_sql, filtro_params = _construir_filtro_busqueda(
+                    q, alias="m", extra_ids=extra_ids, por_tokens=por_tokens
+                )
+                query += filtro_sql
+                params.extend(filtro_params)
 
-    if q:
-        query += " AND (m.nombre LIKE ? OR m.principio_activo LIKE ? OR m.marca LIKE ?)"
-        wildcard = f"%{q}%"
-        params.extend([wildcard, wildcard, wildcard])
+            if categoria:
+                query += " AND m.categoria = ?"
+                params.append(categoria)
 
-    if categoria:
-        query += " AND m.categoria = ?"
-        params.append(categoria)
+            if cadena:
+                query += " AND f.cadena = ?"
+                params.append(cadena)
 
-    if cadena:
-        query += " AND f.cadena = ?"
-        params.append(cadena)
+            if marca:
+                query += " AND m.marca = ?"
+                params.append(marca)
+            if forma:
+                query += " AND m.forma_farmaceutica = ?"
+                params.append(forma)
 
-    if marca:
-        query += " AND m.marca = ?"
-        params.append(marca)
-    if forma:
-        query += " AND m.forma_farmaceutica = ?"
-        params.append(forma)
+            query += " GROUP BY m.id"
+            price_conditions = []
+            if precio_minimo is not None and np.isfinite(precio_minimo) and precio_minimo >= 0:
+                price_conditions.append("MIN(o.precio) >= ?")
+                params.append(precio_minimo)
+            if precio_maximo is not None and np.isfinite(precio_maximo) and precio_maximo >= 0:
+                price_conditions.append("MIN(o.precio) <= ?")
+                params.append(precio_maximo)
+            if price_conditions:
+                query += " HAVING " + " AND ".join(price_conditions)
 
-    query += " GROUP BY m.id"
-    price_conditions = []
-    if precio_minimo is not None and np.isfinite(precio_minimo) and precio_minimo >= 0:
-        price_conditions.append("MIN(o.precio) >= ?")
-        params.append(precio_minimo)
-    if precio_maximo is not None and np.isfinite(precio_maximo) and precio_maximo >= 0:
-        price_conditions.append("MIN(o.precio) <= ?")
-        params.append(precio_maximo)
-    if price_conditions:
-        query += " HAVING " + " AND ".join(price_conditions)
+            if orden == "precio_asc":
+                query += " ORDER BY precio_min ASC NULLS LAST, m.nombre ASC"
+            elif orden == "precio_desc":
+                query += " ORDER BY precio_max DESC NULLS LAST, m.nombre ASC"
+            else:
+                query += " ORDER BY m.nombre ASC"
 
-    # Ordenamiento
-    if orden == "precio_asc":
-        query += " ORDER BY precio_min ASC NULLS LAST, m.nombre ASC"
-    elif orden == "precio_desc":
-        query += " ORDER BY precio_max DESC NULLS LAST, m.nombre ASC"
-    else:
-        query += " ORDER BY m.nombre ASC"
+            cursor.execute(query, params)
+            meds = cursor.fetchall()
+            return meds, cats, marcs, forms
+        finally:
+            conn.close()
 
-    cursor.execute(query, params)
-    medicamentos = cursor.fetchall()
-    conn.close()
+    medicamentos, categorias, marcas, formas = _consultar_catalogo(por_tokens=False)
+    if q and not medicamentos and len(normalizar_texto(q).split()) > 1:
+        medicamentos, categorias, marcas, formas = _consultar_catalogo(por_tokens=True)
+
+    # Si la búsqueda textual no tuvo coincidencias locales y no hay filtros restrictivos,
+    # consultar las farmacias monitoreadas en vivo (Requests + BeautifulSoup, regla D37).
+    sin_filtros_extra = (
+        not any([categoria, cadena, marca, forma])
+        and precio_minimo is None
+        and precio_maximo is None
+    )
+    if q and len(q) >= 2 and not medicamentos and sin_filtros_extra and not app.config.get("TESTING"):
+        nuevos_ids = buscar_y_registrar_medicamentos(q, limite=5)
+        if nuevos_ids:
+            medicamentos, categorias, marcas, formas = _consultar_catalogo(extra_ids=nuevos_ids, por_tokens=True)
+            flash(
+                f"Se consultaron las farmacias monitoreadas en vivo y se registraron {len(nuevos_ids)} resultado(s) para '{q}'.",
+                "success",
+            )
+
+    if medicamentos and not app.config.get("TESTING"):
+        asegurar_imagenes_productos(medicamentos, limite=5)
 
     return render_template(
         "catalogo.html",
@@ -161,7 +229,7 @@ def catalogo():
         categorias=categorias,
         marcas=marcas,
         formas=formas,
-        imagenes_productos={med['sku'] for med in medicamentos if os.path.isfile(os.path.join(app.static_folder, 'images', 'productos', med['sku'] + '.webp'))}
+        imagenes_productos={med['sku'] for med in medicamentos if med['sku'] and os.path.isfile(os.path.join(app.static_folder, 'images', 'productos', med['sku'] + '.webp'))}
     )
 
 
@@ -179,24 +247,51 @@ def comparador():
     grupos_comparacion = []
 
     if q:
-        conn = get_connection()
-        cursor = conn.cursor()
+        def _buscar_base(ids_adicionales=None, por_tokens=False):
+            fsql, fparams = _construir_filtro_busqueda(
+                q, alias="m", extra_ids=ids_adicionales, por_tokens=por_tokens
+            )
+            conn = get_connection()
+            try:
+                cursor = conn.cursor()
+                if modo == "comparable":
+                    cursor.execute(f"""
+                        SELECT DISTINCT m.principio_activo, m.concentracion, m.forma_farmaceutica, m.categoria
+                        FROM medicamentos m
+                        WHERE 1=1 {fsql}
+                    """, fparams)
+                else:
+                    cursor.execute(f"""
+                        SELECT m.id, m.nombre, m.principio_activo, m.marca, m.concentracion, m.forma_farmaceutica, m.cantidad, m.categoria
+                        FROM medicamentos m
+                        WHERE 1=1 {fsql}
+                    """, fparams)
+                return cursor.fetchall()
+            finally:
+                conn.close()
+
+        coincidencias = _buscar_base(por_tokens=False)
+        if not coincidencias and len(normalizar_texto(q).split()) > 1:
+            coincidencias = _buscar_base(por_tokens=True)
+        if not coincidencias and len(q) >= 2 and not app.config.get("TESTING"):
+            extra_ids = buscar_y_registrar_medicamentos(q, limite=5)
+            if extra_ids:
+                coincidencias = _buscar_base(ids_adicionales=extra_ids, por_tokens=True)
+                flash(
+                    f"Se consultaron las farmacias monitoreadas en vivo y se registraron {len(extra_ids)} resultado(s) para '{q}'.",
+                    "success",
+                )
 
         if modo == "comparable":
-            # Agrupar por principio activo y concentración
-            cursor.execute("""
-                SELECT DISTINCT m.principio_activo, m.concentracion, m.forma_farmaceutica, m.categoria
-                FROM medicamentos m
-                WHERE m.nombre LIKE ? OR m.principio_activo LIKE ?
-            """, (f"%{q}%", f"%{q}%"))
-            claves = cursor.fetchall()
-
-            for c in claves:
+            for c in coincidencias:
                 df = obtener_precios_vigentes_df(principio_activo=c["principio_activo"])
                 if df.empty:
                     continue
-                # Filtrar misma concentración
-                df_sub = df[df["concentracion"] == c["concentracion"]]
+                # Filtrar misma concentración y forma farmacéutica
+                df_sub = df[
+                    (df["concentracion"] == c["concentracion"])
+                    & (df["forma_farmaceutica"] == c["forma_farmaceutica"])
+                ]
                 if df_sub.empty:
                     continue
 
@@ -220,7 +315,6 @@ def comparador():
                         "es_minimo": (row["precio"] == p_min)
                     })
 
-                # Ordenar por precio y alfabéticamente (D27)
                 ofertas.sort(key=lambda x: (x["precio"], x["farmacia"]))
 
                 grupos_comparacion.append({
@@ -237,19 +331,28 @@ def comparador():
                     "diferencia": p_diff,
                     "ofertas": ofertas
                 })
-
         else:
-            # Modo 'mismo': agrupar por cada medicamento exacto
-            cursor.execute("""
-                SELECT id, nombre, principio_activo, marca, concentracion, forma_farmaceutica, cantidad, categoria
-                FROM medicamentos
-                WHERE nombre LIKE ? OR principio_activo LIKE ?
-            """, (f"%{q}%", f"%{q}%"))
-            meds = cursor.fetchall()
-
-            for m in meds:
+            for m in coincidencias:
                 df = obtener_precios_vigentes_df(medicamento_id=m["id"])
+                if df.empty and not app.config.get("TESTING"):
+                    ejecutar_extraccion_completa(med_id_especifico=m["id"])
+                    df = obtener_precios_vigentes_df(medicamento_id=m["id"])
+
                 if df.empty:
+                    grupos_comparacion.append({
+                        "titulo": m["nombre"],
+                        "principio_activo": m["principio_activo"],
+                        "concentracion": m["concentracion"],
+                        "forma": m["forma_farmaceutica"],
+                        "categoria": m["categoria"],
+                        "medicamento_id": m["id"],
+                        "num_ofertas": 0,
+                        "precio_min": None,
+                        "precio_max": None,
+                        "promedio": None,
+                        "diferencia": None,
+                        "ofertas": []
+                    })
                     continue
 
                 precios = df["precio"].to_numpy()
@@ -289,8 +392,6 @@ def comparador():
                     "ofertas": ofertas
                 })
 
-        conn.close()
-
     return render_template(
         "comparador.html",
         q=q,
@@ -303,35 +404,47 @@ def comparador():
 def ficha(medicamento_id):
     """Ficha técnica detallada, ofertas vigentes, historial y gráfico Matplotlib PNG."""
     conn = get_connection()
-    cursor = conn.cursor()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM medicamentos WHERE id = ?", (medicamento_id,))
+        med = cursor.fetchone()
+        if not med:
+            flash("El medicamento solicitado no existe.", "error")
+            return redirect(url_for("catalogo"))
 
-    cursor.execute("SELECT * FROM medicamentos WHERE id = ?", (medicamento_id,))
-    med = cursor.fetchone()
-    if not med:
-        flash("El medicamento solicitado no existe.", "error")
-        return redirect(url_for("catalogo"))
+        # Ofertas vigentes
+        df_vigentes = obtener_precios_vigentes_df(medicamento_id=medicamento_id)
+        if df_vigentes.empty and not app.config.get("TESTING"):
+            ejecutar_extraccion_completa(med_id_especifico=medicamento_id)
+            df_vigentes = obtener_precios_vigentes_df(medicamento_id=medicamento_id)
 
-    # Ofertas vigentes
-    df_vigentes = obtener_precios_vigentes_df(medicamento_id=medicamento_id)
-    ofertas_vigentes = df_vigentes.to_dict(orient="records") if not df_vigentes.empty else []
+        ofertas_vigentes = df_vigentes.to_dict(orient="records") if not df_vigentes.empty else []
 
-    # Estadísticas NumPy para este producto
-    precios_np = df_vigentes["precio"].to_numpy() if not df_vigentes.empty else np.array([])
-    stats = calcular_estadisticas_numpy(precios_np)
+        # Estadísticas NumPy para este producto
+        precios_np = df_vigentes["precio"].to_numpy() if not df_vigentes.empty else np.array([])
+        stats = calcular_estadisticas_numpy(precios_np)
 
-    # Historial de observaciones
-    cursor.execute("""
-        SELECT o.*, f.nombre as farmacia_nombre, f.cadena
-        FROM observaciones o
-        JOIN farmacias f ON o.farmacia_id = f.id
-        WHERE o.medicamento_id = ?
-        ORDER BY o.fecha_observacion DESC, o.id DESC
-    """, (medicamento_id,))
-    historial = cursor.fetchall()
-    conn.close()
+        # Historial de observaciones
+        cursor.execute("""
+            SELECT o.*, f.nombre as farmacia_nombre, f.cadena
+            FROM observaciones o
+            JOIN farmacias f ON o.farmacia_id = f.id
+            WHERE o.medicamento_id = ?
+            ORDER BY o.fecha_observacion DESC, o.id DESC
+        """, (medicamento_id,))
+        historial = cursor.fetchall()
+    finally:
+        conn.close()
 
     # Generar gráfico de líneas específico para este medicamento
     chart_lineas = generar_grafico_evolucion_temporal(medicamento_id=medicamento_id, filename=f"lineas_med_{medicamento_id}.png")
+
+    if not app.config.get("TESTING"):
+        asegurar_imagenes_productos([med], limite=1)
+    tiene_imagen = bool(
+        med["sku"]
+        and os.path.isfile(os.path.join(app.static_folder, "images", "productos", med["sku"] + ".webp"))
+    )
 
     return render_template(
         "ficha.html",
@@ -339,7 +452,8 @@ def ficha(medicamento_id):
         ofertas_vigentes=ofertas_vigentes,
         stats=stats,
         historial=historial,
-        chart_lineas=chart_lineas
+        chart_lineas=chart_lineas,
+        tiene_imagen=tiene_imagen
     )
 
 

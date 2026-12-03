@@ -3,11 +3,37 @@
 {% block title %}{{ med.nombre }} — Ficha Técnica{% endblock %}
 
 {% block content %}
-<div class="u-mb-1-5rem">
+<div class="u-mb-1rem">
     <a href="{{ url_for('catalogo') }}" class="u-text-875rem font-semibold">&larr; Volver al catálogo</a>
-    <h1 class="u-text-2rem font-semibold u-color-var---text-main u-mt-0-5rem">{{ med.nombre }}</h1>
-    <span class="cat-badge">{{ med.categoria }}</span>
 </div>
+
+<section class="ficha-hero-card" aria-label="Resumen del medicamento">
+    <div class="ficha-photo-box">
+        {% if tiene_imagen %}
+            <img src="{{ url_for('static', filename='images/productos/' ~ med.sku ~ '.webp') }}" alt="Foto de {{ med.nombre }}">
+        {% else %}
+            <div class="ficha-photo-placeholder">
+                {{ icon('pill') }}
+                <span>{{ med.forma_farmaceutica }}</span>
+            </div>
+        {% endif %}
+    </div>
+    <div>
+        <span class="cat-badge">{{ med.categoria }}</span>
+        <h1 class="u-text-2rem font-semibold u-color-var---text-main u-mt-0-5rem">{{ med.nombre }}</h1>
+        <p class="section-helper-note">
+            <strong>Principio activo:</strong> {{ med.principio_activo }} · <strong>Concentración:</strong> {{ med.concentracion }} · <strong>Laboratorio:</strong> {{ med.marca }}
+        </p>
+    </div>
+    <div class="ficha-hero-actions">
+        <a href="{{ url_for('comparador', q=med.nombre, modo='mismo') }}" class="btn btn-primary">
+            {{ icon('compare') }} Comparar precios
+        </a>
+        <a href="{{ url_for('comparador', q=med.principio_activo, modo='comparable') }}" class="btn btn-secondary btn-sm">
+            Ver productos comparables
+        </a>
+    </div>
+</section>
 
 <div class="grid-3 u-mb-2rem">
     <!-- Columna 1: Atributos Farmacológicos -->
@@ -83,18 +109,19 @@
                 <span class="u-text-875rem text-muted block">Precio Vigente:</span>
                 <span class="u-text-1-5rem font-semibold text-primary">S/ {{ "%.2f"|format(stats.precio_unico) }}</span>
                 <p class="u-text-875rem text-muted u-mt-0-5rem">
-                    Sin suficientes precios para comparar (D26).
+                    Solo existe 1 oferta registrada por ahora; se necesitan al menos 2 farmacias para comparar.
                 </p>
             </div>
         {% else %}
-            <p class="u-text-875rem text-muted">Sin precios disponibles.</p>
+            <p class="u-text-875rem text-muted">Aún no se registran precios vigentes para este medicamento.</p>
         {% endif %}
     </div>
 </div>
 
 <!-- Tabla de Precios Vigentes -->
 <section class="u-mb-2-5rem">
-    <h2 class="u-text-1-3rem font-semibold u-color-var---text-main u-mb-0-75rem">Ofertas Vigentes Verificadas</h2>
+    <h2 class="u-text-1-3rem font-semibold u-color-var---text-main">Ofertas Vigentes Verificadas</h2>
+    <p class="section-helper-note u-mb-0-75rem">Último precio aprobado por cada cadena. Haz clic en <strong>Fuente Oficial</strong> para comprobar el precio directamente en la web de la farmacia.</p>
     <div class="table-container" tabindex="0" role="region" aria-label="Tabla de datos, desplazable horizontalmente">
         <table>
             <thead>

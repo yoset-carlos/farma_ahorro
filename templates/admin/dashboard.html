@@ -95,7 +95,8 @@
 
 <!-- Historial de Ejecuciones -->
 <section class="u-mb-2-5rem">
-    <h2 class="u-text-1-3rem font-semibold u-color-var---text-main u-mb-0-75rem">Registro de Ejecuciones y Trazabilidad (D8)</h2>
+    <h2 class="u-text-1-3rem font-semibold u-color-var---text-main">Registro de Ejecuciones y Trazabilidad</h2>
+    <p class="section-helper-note u-mb-0-75rem">Historial de las últimas consultas realizadas a las farmacias, con totales de precios válidos, rechazados y sospechosos.</p>
     <div class="table-container" tabindex="0" role="region" aria-label="Tabla de datos, desplazable horizontalmente">
         <table>
             <thead>
@@ -156,7 +157,7 @@
                         <td><strong>{{ err.fuente_nombre|default('Desconocida', true) }}</strong></td>
                         <td><span class="badge u-background-fee2e2 u-color-991b1b">{{ err.tipo_error }}</span></td>
                         <td class="u-text-875rem text-muted">{{ err.detalle }}</td>
-                        <td><a href="{{ err.url }}" target="_blank" class="u-text-875rem">Ver enlace</a></td>
+                        <td><a href="{{ err.url }}" target="_blank" rel="noopener noreferrer" class="u-text-875rem">Ver enlace</a></td>
                     </tr>
                 {% endfor %}
             </tbody>

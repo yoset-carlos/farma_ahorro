@@ -3,7 +3,8 @@
 {% block content %}
 <section class="catalog-page">
 <nav class="catalog-breadcrumb" aria-label="Ruta de navegación"><a href="{{ url_for('index') }}">Inicio</a><span aria-hidden="true">/</span><span aria-current="page">Medicamentos</span></nav>
-<header class="catalog-heading"><div><h1>Catálogo de Medicamentos</h1><p>Encuentra, compara y consulta la fuente de cada precio.</p></div><div class="catalog-heading-mark">{{ icon('pill') }} FarmaAhorro / Perú</div></header>
+<header class="catalog-heading"><div><h1>Catálogo de Medicamentos</h1><p>Busca por nombre, principio activo o marca, filtra por rango de precio y compara ofertas reales.</p></div><div class="catalog-heading-mark">{{ icon('pill') }} FarmaAhorro / Perú</div></header>
+<div class="catalog-live-hint">{{ icon('info') }}<span><strong>Búsqueda inteligente:</strong> puedes escribir con o sin tildes (ej. <em>Repriman</em>, <em>acido</em> o <em>paracetamol jarabe</em>). Si el medicamento aún no está en el catálogo local, consultamos Inkafarma y Mifarma en vivo automáticamente.</span></div>
 <div class="catalog-layout">
 <aside class="catalog-sidebar" aria-label="Filtros del catálogo">
 <details class="catalog-filter-disclosure" open>
@@ -23,6 +24,21 @@
 </form></details>
 </aside>
 <div class="catalog-results">
+{% set filtros_activos = [] %}
+{% if request.args.get('q') %}{% set _ = filtros_activos.append('Búsqueda: "' ~ request.args.get('q') ~ '"') %}{% endif %}
+{% if request.args.get('categoria') %}{% set _ = filtros_activos.append('Categoría: ' ~ request.args.get('categoria')) %}{% endif %}
+{% if request.args.get('precio_min') %}{% set _ = filtros_activos.append('Desde S/ ' ~ request.args.get('precio_min')) %}{% endif %}
+{% if request.args.get('precio_max') %}{% set _ = filtros_activos.append('Hasta S/ ' ~ request.args.get('precio_max')) %}{% endif %}
+{% if request.args.get('forma') %}{% set _ = filtros_activos.append('Presentación: ' ~ request.args.get('forma')) %}{% endif %}
+{% if request.args.get('marca') %}{% set _ = filtros_activos.append('Marca: ' ~ request.args.get('marca')) %}{% endif %}
+{% if request.args.get('cadena') %}{% set _ = filtros_activos.append('Farmacia: ' ~ request.args.get('cadena')) %}{% endif %}
+{% if filtros_activos %}
+<div class="active-filters-bar" aria-label="Filtros aplicados">
+  <span class="active-filters-label">Filtros activos:</span>
+  {% for chip in filtros_activos %}<span class="filter-chip">{{ chip }}</span>{% endfor %}
+  <a class="filter-chip-clear" href="{{ url_for('catalogo') }}">Limpiar todos</a>
+</div>
+{% endif %}
 <div class="catalog-toolbar"><p><strong>{{ medicamentos|length }}</strong> {{ 'medicamento encontrado' if medicamentos|length == 1 else 'medicamentos encontrados' }}</p><div class="catalog-toolbar-actions"><div class="catalog-sort"><label for="field-orden">Ordenar por</label><select id="field-orden" name="orden" form="catalog-filters"><option value="nombre_asc" {% if request.args.get('orden', 'nombre_asc') == 'nombre_asc' %}selected{% endif %}>Nombre (A–Z)</option><option value="precio_asc" {% if request.args.get('orden') == 'precio_asc' %}selected{% endif %}>Menor precio</option><option value="precio_desc" {% if request.args.get('orden') == 'precio_desc' %}selected{% endif %}>Mayor precio</option></select><button type="submit" form="catalog-filters" class="catalog-sort-submit" aria-label="Aplicar orden">{{ icon('arrow') }}</button></div><div class="catalog-view-toggle" aria-label="Vista del catálogo"><button type="button" aria-pressed="true" aria-controls="view-cards" id="btn-view-cards" class="btn btn-secondary btn-sm" title="Ver tarjetas">{{ icon('grid') }}<span class="sr-only">Tarjetas</span></button><button type="button" aria-pressed="false" aria-controls="view-table" id="btn-view-table" class="btn btn-secondary btn-sm" title="Ver tabla">{{ icon('list') }}<span class="sr-only">Tabla</span></button></div></div></div>
 <div id="view-cards" class="catalog-product-grid">
 {% for med in medicamentos %}
@@ -31,8 +47,8 @@
 <a class="catalog-product-image" href="{{ url_for('ficha', medicamento_id=med.id) }}" aria-label="Ver ficha de {{ med.nombre }}">
 {% if med.sku in imagenes_productos %}<img src="{{ url_for('static', filename='images/productos/' ~ med.sku ~ '.webp') }}" width="400" height="300" alt="" loading="lazy" decoding="async">{% else %}<div class="catalog-image-placeholder">{{ icon('pill') }}<span>{{ med.forma_farmaceutica }} · {{ med.concentracion }}</span></div>{% endif %}
 </a>
-<div class="catalog-product-info"><h2><a href="{{ url_for('ficha', medicamento_id=med.id) }}">{{ med.nombre }}</a></h2><p>{{ med.cantidad }}</p><p>{{ med.principio_activo }}</p><div class="catalog-product-category">{{ med.categoria }}</div></div>
-<div class="catalog-product-bottom"><div class="catalog-product-price">{% if med.precio_min is not none %}<span>Desde</span><strong>S/ {{ '%.2f'|format(med.precio_min) }}</strong>{% else %}<span>Precio</span><strong class="catalog-no-price">Sin registro</strong>{% endif %}</div><a class="catalog-compare" href="{{ url_for('comparador', q=med.nombre) }}" aria-label="Comparar precios de {{ med.nombre }}">Comparar {{ icon('arrow') }}</a></div>
+<div class="catalog-product-info"><h2><a href="{{ url_for('ficha', medicamento_id=med.id) }}">{{ med.nombre }}</a></h2><div class="catalog-meta-row"><span><strong>Principio activo:</strong> {{ med.principio_activo }}</span><span><strong>Presentación:</strong> {{ med.cantidad }}</span></div><div class="catalog-product-category">{{ med.categoria }}</div></div>
+<div class="catalog-product-bottom"><div class="catalog-product-price">{% if med.precio_min is not none %}<span>Menor precio</span><strong>S/ {{ '%.2f'|format(med.precio_min) }}</strong>{% if med.precio_max is not none and med.precio_max > med.precio_min %}<span class="catalog-price-range-sub">Hasta S/ {{ '%.2f'|format(med.precio_max) }}</span>{% endif %}{% else %}<span>Precio</span><strong class="catalog-no-price">Sin registro</strong>{% endif %}</div><a class="catalog-compare" href="{{ url_for('comparador', q=med.nombre) }}" aria-label="Comparar precios de {{ med.nombre }}">Comparar {{ icon('arrow') }}</a></div>
 <a class="catalog-product-source" href="{{ url_for('ficha', medicamento_id=med.id) }}">Consultar ficha y fuente {{ icon('link') }}</a>
 </article>
 {% else %}<div class="catalog-empty"><span>{{ icon('search') }}</span><h2>No se encontraron medicamentos</h2><p>Prueba otro nombre o ajusta los filtros para ver más resultados.</p><a href="{{ url_for('catalogo') }}" class="btn btn-secondary">Restablecer filtros</a></div>{% endfor %}
